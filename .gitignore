@@ -1,0 +1,22 @@
+# CMake and local build outputs
+/build/
+/out/
+/cmake-build-*/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+
+# SDK and package outputs
+/dist/
+node_modules/
+*.wasm
+
+# Editors and operating systems
+.vs/
+.idea/
+.vscode/
+*.user
+*.swp
+.DS_Store
+Thumbs.db
