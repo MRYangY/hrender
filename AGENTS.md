@@ -7,7 +7,7 @@
 - HRender 是独立的 C++20 渲染引擎。禁止依赖 3DGS Rendering Lab 的源码、教学 UI 或私有资源。
 - Native 与 Web 共享核心、场景、渲染器及 GPU 算法。平台适配与具体图形 API 位于对应 Platform、Backend 模块。
 - Renderer 通过 RHI 访问具体 GPU 后端，公共头文件不依赖原生图形 API。
-- WebGPU 是计划中的第一后端，Vulkan 随后验证 RHI。未实现或不满足能力要求的功能应返回明确错误。
+- 浏览器 WebGPU 是当前第一后端，Vulkan 随后验证 RHI。未实现或不满足能力要求的功能应返回明确错误。
 - 根据实际功能增加目录、target 和抽象。保持 Core、Math 对平台和后端的独立性。
 
 ## 正确性与验证

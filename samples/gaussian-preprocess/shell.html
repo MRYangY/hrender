@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HRender | GPU Preprocess</title>
+  <style>
+    body { margin: 0; background: #111827; color: #e5e7eb; font: 15px system-ui, sans-serif; }
+    main { max-width: 860px; margin: 36px auto; padding: 0 20px; }
+    h1 { font-size: 28px; margin: 0 0 12px; }
+    p { line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; margin: 18px 0; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #334155; }
+    th { font-size: 12px; color: #94a3b8; }
+    td:last-child { color: #86efac; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>HRender · GPU Preprocess</h1>
+    <p>Projection / Cull → Tile Count → Hierarchical Exclusive Scan → Emit. GPU buffers are read only after the complete submission, then checked against the CPU reference.</p>
+    <p id="status" role="status">Initializing real WebGPU device…</p>
+    <table>
+      <thead><tr><th>Case</th><th>Elements</th><th>Scan levels</th><th>Total</th><th>Status flags</th><th>Validation</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </main>
+  <script>window.hrenderResult = {status: 'pending'}; window.hrenderCases = []; var Module = {};</script>
+  {{{ SCRIPT }}}
+</body>
+</html>

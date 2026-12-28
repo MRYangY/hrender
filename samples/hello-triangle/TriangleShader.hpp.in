@@ -1,0 +1,3 @@
+#pragma once
+
+inline constexpr char triangleShader[] = R"wgsl(@TRIANGLE_WGSL@)wgsl";

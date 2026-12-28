@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HRender | GPU Gaussian Renderer</title>
+  <style>
+    body { margin: 0; background: #111827; color: #e5e7eb; font: 15px system-ui, sans-serif; }
+    main { max-width: 860px; margin: 32px auto; padding: 0 20px; }
+    h1 { font-size: 28px; margin: 0 0 12px; }
+    p { line-height: 1.5; }
+    canvas { display: block; width: min(100%, 640px); height: auto; border: 1px solid #334155; }
+    table { width: 100%; border-collapse: collapse; margin: 18px 0; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #334155; }
+    th { font-size: 12px; color: #94a3b8; }
+    td:last-child { color: #86efac; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>HRender · GPU Gaussian Renderer</h1>
+    <p>Projection → Count → Scan → Emit → Stable Radix Sort → Tile Range → Raster → GPU Canvas</p>
+    <canvas id="canvas" width="320" height="240"></canvas>
+    <p id="status" role="status">Initializing real WebGPU renderer…</p>
+    <table>
+      <thead><tr><th>Case</th><th>References</th><th>Radix digits</th><th>Pixels</th><th>Error flags</th><th>Validation</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+  </main>
+  <script>window.hrenderResult = {status: 'pending'}; window.hrenderCases = []; var Module = {canvas: document.getElementById('canvas')};</script>
+  {{{ SCRIPT }}}
+</body>
+</html>

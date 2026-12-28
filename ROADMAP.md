@@ -1,17 +1,17 @@
 # HRender 路线图
 
-当前里程碑为 v0.1.0 Foundation，版本尚未发布。
+v0.1.0 Foundation 的发布状态以 [GitHub Release](https://github.com/MRYangY/hrender/releases/tag/v0.1.0) 为准。
 
 ## v0.1.0 Foundation
 
 - [x] Repository Bootstrap：架构基线、README、LICENSE、AGENTS、ADR、CMake、Native Core 单元测试入口。
-- [ ] Core / RHI + WebGPU：Device / Surface、资源、命令、真实 Hello Triangle。
-- [ ] Compute：Storage Buffer、Dispatch、Copy / Readback、Hello Compute。
-- [ ] Scene + CPU Reference：数学约定、Gaussian fixture、CPU reference、Shader ABI。
-- [ ] GPU preprocess：Projection / Cull、Tile Count、Scan、Emit。
-- [ ] GPU sort / raster：稳定 Radix Sort、Range、Tile Raster、与 CPU Reference 对照。
-- [ ] Engine + Diagnostics：资源生命周期、resize、帧统计、异步 capture。
-- [ ] Web SDK：WASM / TypeScript Binding、独立消费者示例、manifest 与校验。
+- [x] Core / RHI + WebGPU：Device / Surface、资源、命令、真实 Hello Triangle（[实机验证记录](docs/validation/hello-triangle.md)）。
+- [x] Compute：Storage Buffer、Compute Pipeline / ResourceSet、Dispatch、Copy / Readback、Hello Compute（[实机验证记录](docs/validation/hello-compute.md)）。
+- [x] Scene + CPU Reference：数学约定、Gaussian Fixture、完整 CPU Reference、Shader ABI（[正确性验证记录](docs/validation/gaussian-reference.md)）。
+- [x] GPU preprocess：Projection / Cull、Tile Count、分层 Exclusive Scan、Emit（[真实 GPU 逐阶段验证](docs/validation/gaussian-preprocess.md)）。
+- [x] GPU sort / raster：稳定 Radix Sort、Tile Range、Tile Raster、GPU Canvas 完整渲染（[真实 GPU 逐阶段验证](docs/validation/gaussian-renderer.md)）。
+- [x] Engine + Diagnostics：资源生命周期、Resize、帧统计、有界异步 Debug Capture（[真实 GPU 验证记录](docs/validation/engine-diagnostics.md)）。
+- [x] Web SDK：WASM / TypeScript Binding、独立消费者示例、manifest 与校验。
 - [ ] Real GPU Release：真实设备端到端验证、版本与哈希、发布 v0.1.0。
 
 ## 后续里程碑（Planned）

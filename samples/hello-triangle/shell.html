@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HRender | Hello Triangle</title>
+  <style>
+    body { margin: 0; background: #111827; color: #e5e7eb; font: 16px system-ui, sans-serif; }
+    main { max-width: 820px; margin: 48px auto; padding: 0 24px; }
+    h1 { font-size: 28px; margin: 0 0 16px; }
+    canvas { display: block; max-width: 100%; height: auto; border: 1px solid #334155; }
+    p { line-height: 1.5; }
+    button { padding: 8px 16px; color: #e5e7eb; background: #1f2937; border: 1px solid #64748b; border-radius: 5px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>HRender · Hello Triangle</h1>
+    <canvas id="canvas" width="640" height="360"></canvas>
+    <p id="status" role="status">Initializing real WebGPU device…</p>
+    <button id="resize" disabled>Resize canvas</button>
+  </main>
+  <script>
+    window.hrenderResult = {status: 'pending'};
+    var Module = {canvas: document.getElementById('canvas')};
+    const resizeButton = document.getElementById('resize');
+    const readiness = setInterval(() => {
+      if (window.hrenderResult.status !== 'pending') {
+        clearInterval(readiness);
+        resizeButton.disabled = window.hrenderResult.status !== 'pass';
+      }
+    }, 50);
+    resizeButton.onclick = async () => {
+      resizeButton.disabled = true;
+      const width = Module.canvas.width === 640 ? 384 : 640;
+      const height = width === 384 ? 256 : 360;
+      try {
+        window.hrenderResult = {status: 'pending'};
+        await Module.ccall('hrender_resize', 'number', ['number', 'number'], [width, height], {async: true});
+      } finally {
+        resizeButton.disabled = window.hrenderResult.status !== 'pass';
+      }
+    };
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

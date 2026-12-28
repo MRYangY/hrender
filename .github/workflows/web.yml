@@ -1,0 +1,36 @@
+name: WebAssembly build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install pinned Emscripten
+        run: |
+          git clone --depth 1 --branch 4.0.20 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          test "$(git -C "$RUNNER_TEMP/emsdk" rev-parse HEAD)" = e4fe26ef59168ff44f4c23c466e497bf60b3411e
+          "$RUNNER_TEMP/emsdk/emsdk" install 4.0.20
+          "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.20
+      - name: Configure and build WebGPU samples including Engine Diagnostics
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          cmake --preset web-release
+          cmake --build --preset web-release --parallel
+      - name: Verify SDK and compile standalone consumer
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          npm ci --prefix bindings/web
+          npm run build --prefix bindings/web
+          python3 tools/package_web_sdk.py pack --candidate --out build/sdk-candidate
+          python3 tools/prepare_sdk_consumer.py build/sdk-candidate/hrender-web-0.1.0.tgz
+          npm install --prefix build/sdk-consumer --ignore-scripts --no-package-lock
+          npm run build --prefix build/sdk-consumer
+      - name: GPU validation status
+        run: echo 'Real GPU integration is a separate device test. This job verifies the WASM build only.'

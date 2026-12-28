@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HRender | Hello Compute</title>
+  <style>
+    body { margin: 0; background: #111827; color: #e5e7eb; font: 16px system-ui, sans-serif; }
+    main { max-width: 860px; margin: 48px auto; padding: 0 24px; }
+    h1 { font-size: 28px; margin: 0 0 12px; }
+    p { line-height: 1.5; }
+    code { color: #fbbf24; }
+    table { width: 100%; border-collapse: collapse; margin: 24px 0; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #334155; }
+    th { font-size: 13px; color: #94a3b8; }
+    td:last-child { color: #86efac; font-weight: 600; }
+    button { padding: 8px 16px; color: #e5e7eb; background: #1f2937; border: 1px solid #64748b; border-radius: 5px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>HRender · Hello Compute</h1>
+    <p>Two GPU compute passes apply <code>f(x) = 3x + 7</code> to storage buffers. Both results and untouched guard values are read back and compared exactly with a CPU reference.</p>
+    <p id="status" role="status">Initializing real WebGPU device…</p>
+    <table>
+      <thead><tr><th>Elements</th><th>Workgroups XYZ</th><th>Values checked</th><th>Guard words</th><th>Checksum</th><th>Result</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+    <button id="run" disabled>Run again</button>
+  </main>
+  <script>
+    window.hrenderResult = {status: 'pending'};
+    var Module = {};
+    (() => {
+      const runButton = document.getElementById('run');
+      const readiness = setInterval(() => {
+        if (window.hrenderResult.status !== 'pending') {
+          clearInterval(readiness);
+          runButton.disabled = window.hrenderResult.status !== 'pass';
+        }
+      }, 50);
+      runButton.onclick = async () => {
+        runButton.disabled = true;
+        try {
+          await Module.ccall('hrender_compute_run', 'number', [], [], {async: true});
+        } finally {
+          runButton.disabled = window.hrenderResult.status !== 'pass';
+        }
+      };
+    })();
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

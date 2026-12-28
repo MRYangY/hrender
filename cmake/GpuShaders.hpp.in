@@ -1,0 +1,52 @@
+#pragma once
+
+namespace hrender::shaders {
+
+inline constexpr char scanBlocks[] = R"wgsl(@SCAN_STATUS_WGSL@
+@SCAN_COMMON_WGSL@
+@SCAN_BLOCKS_WGSL@)wgsl";
+inline constexpr char scanAdd[] = R"wgsl(@SCAN_STATUS_WGSL@
+@SCAN_COMMON_WGSL@
+@SCAN_ADD_WGSL@)wgsl";
+inline constexpr char scanFinalize[] = R"wgsl(@SCAN_STATUS_WGSL@
+@SCAN_COMMON_WGSL@
+@SCAN_FINALIZE_WGSL@)wgsl";
+
+inline constexpr char radixHistogram[] = R"wgsl(@SCAN_STATUS_WGSL@
+@RADIX_COMMON_WGSL@
+@RADIX_HISTOGRAM_WGSL@)wgsl";
+inline constexpr char radixScatter[] = R"wgsl(@SCAN_STATUS_WGSL@
+@RADIX_COMMON_WGSL@
+@RADIX_SCATTER_WGSL@)wgsl";
+inline constexpr char radixEmptyCheck[] = R"wgsl(@SCAN_STATUS_WGSL@
+@RADIX_COMMON_WGSL@
+@RADIX_EMPTY_CHECK_WGSL@)wgsl";
+
+inline constexpr char gaussianProjection[] = R"wgsl(@GAUSSIAN_ABI_WGSL@
+@SCAN_STATUS_WGSL@
+@PREPROCESS_COMMON_WGSL@
+@PROJECTION_WGSL@)wgsl";
+inline constexpr char gaussianTileCount[] = R"wgsl(@GAUSSIAN_ABI_WGSL@
+@SCAN_STATUS_WGSL@
+@PREPROCESS_COMMON_WGSL@
+@TILE_COUNT_WGSL@)wgsl";
+inline constexpr char gaussianEmit[] = R"wgsl(@GAUSSIAN_ABI_WGSL@
+@SCAN_STATUS_WGSL@
+@PREPROCESS_COMMON_WGSL@
+@EMIT_WGSL@)wgsl";
+
+inline constexpr char gaussianTileRange[] = R"wgsl(@GAUSSIAN_ABI_WGSL@
+@SCAN_STATUS_WGSL@
+@TILE_RANGE_WGSL@)wgsl";
+inline constexpr char gaussianRaster[] = R"wgsl(@GAUSSIAN_ABI_WGSL@
+@SCAN_STATUS_WGSL@
+@RASTER_WGSL@)wgsl";
+inline constexpr char gaussianPresent[] = R"wgsl(@GAUSSIAN_ABI_WGSL@
+@SCAN_STATUS_WGSL@
+@PRESENT_WGSL@)wgsl";
+
+inline constexpr char frameCounters[] = R"wgsl(@GAUSSIAN_ABI_WGSL@
+@FRAME_COUNTERS_WGSL@)wgsl";
+inline constexpr char rasterCapture[] = R"wgsl(@RASTER_CAPTURE_WGSL@)wgsl";
+
+} // namespace hrender::shaders

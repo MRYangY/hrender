@@ -14,7 +14,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "HRENDER_BUILD_TESTS": "ON"
+        "HRENDER_BUILD_TESTS": "ON",
+        "HRENDER_BUILD_SAMPLES": "ON"
       }
     },
     {
@@ -24,11 +25,27 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "web-release",
+      "displayName": "Browser WebGPU Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "HRENDER_ENABLE_WEBGPU": "ON",
+        "HRENDER_BUILD_WEB_SDK": "ON",
+        "HRENDER_BUILD_SAMPLES": "ON",
+        "HRENDER_BUILD_TESTS": "OFF"
+      }
     }
   ],
   "buildPresets": [
     { "name": "native-debug", "configurePreset": "native-debug" },
-    { "name": "native-release", "configurePreset": "native-release" }
+    { "name": "native-release", "configurePreset": "native-release" },
+    { "name": "web-release", "configurePreset": "web-release" }
   ],
   "testPresets": [
     {

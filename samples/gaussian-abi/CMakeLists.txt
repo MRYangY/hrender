@@ -1,0 +1,13 @@
+set(abi_shader "${PROJECT_SOURCE_DIR}/shaders/gaussian/abi.wgsl")
+set(probe_shader "${PROJECT_SOURCE_DIR}/shaders/tests/gaussian-abi-probe.wgsl")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${abi_shader}" "${probe_shader}")
+file(READ "${abi_shader}" ABI_WGSL)
+file(READ "${probe_shader}" PROBE_WGSL)
+configure_file(ProbeShader.hpp.in ProbeShader.hpp @ONLY)
+
+add_executable(gaussian-abi main.cpp)
+target_include_directories(gaussian-abi PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(gaussian-abi PRIVATE hrender::hrender)
+set_target_properties(gaussian-abi PROPERTIES SUFFIX ".html" CXX_EXTENSIONS OFF)
+target_link_options(gaussian-abi PRIVATE "SHELL:--shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/shell.html\"" -sASSERTIONS=1 -sNO_EXIT_RUNTIME=1)
+set_property(TARGET gaussian-abi APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shell.html")

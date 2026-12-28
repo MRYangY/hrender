@@ -1,0 +1,4 @@
+#pragma once
+
+inline constexpr char probeShader[] = R"wgsl(@ABI_WGSL@
+@PROBE_WGSL@)wgsl";

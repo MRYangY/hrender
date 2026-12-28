@@ -1,0 +1,9 @@
+{
+  "name": "hrender-independent-consumer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {"build": "tsc -p tsconfig.json"},
+  "dependencies": {"@haimiandev/hrender": "file:./hrender-web-0.1.0.tgz"},
+  "devDependencies": {"typescript": "5.9.3"}
+}
