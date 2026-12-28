@@ -12,7 +12,9 @@ v0.1.0 Foundation 的发布状态以 [GitHub Release](https://github.com/MRYangY
 - [x] GPU sort / raster：稳定 Radix Sort、Tile Range、Tile Raster、GPU Canvas 完整渲染（[真实 GPU 逐阶段验证](docs/validation/gaussian-renderer.md)）。
 - [x] Engine + Diagnostics：资源生命周期、Resize、帧统计、有界异步 Debug Capture（[真实 GPU 验证记录](docs/validation/engine-diagnostics.md)）。
 - [x] Web SDK：WASM / TypeScript Binding、独立消费者示例、manifest 与校验。
-- [ ] Real GPU Release：真实设备端到端验证、版本与哈希、发布 v0.1.0。
+- [x] Real GPU Release：真实设备端到端验证、版本与哈希、发布 v0.1.0。
+
+源码标签指向 `9c5338f`。[Native CI](https://github.com/MRYangY/hrender/actions/runs/52207751794) 与 [Web CI](https://github.com/MRYangY/hrender/actions/runs/52207751957) 均通过。Chrome 159 / RTX 3060 实机通过 7 组测试，独立消费者通过 10 个场景，3,072 个像素的最大误差为 4.18×10⁻⁷ 以内。三个公开下载文件均已回下载并核对 SHA-256。
 
 ## 后续里程碑（Planned）
 

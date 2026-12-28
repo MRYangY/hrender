@@ -111,9 +111,11 @@ npm run build --prefix bindings/web
 python tools/package_web_sdk.py pack --candidate --out build/sdk-candidate
 python tools/package_web_sdk.py verify --out build/sdk-candidate
 python tools/prepare_sdk_consumer.py build/sdk-candidate/hrender-web-0.1.0.tgz
-npm install --prefix build/sdk-consumer --ignore-scripts --no-package-lock
-npm run build --prefix build/sdk-consumer
-node tests/gpu/web-sdk-consumer.mjs 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+cd build/sdk-consumer
+npm install --ignore-scripts --no-package-lock
+npm run build
+cd ../..
+node tests/gpu/web-sdk-consumer.mjs 'C:\Program Files\Google\Chrome\Application\chrome.exe' build/sdk-consumer
 ```
 
 正式构建从干净的 v0.1.0 标签开始，重新构建 WASM 和 TypeScript。打包与验证时省略 --candidate 和 --out，从 dist/v0.1.0 取出 tgz 重做独立消费测试。发布同目录的 tgz、manifest.json 和 sha256 三个文件。校验时以可信渠道取得的 SHA-256 为准。浏览器测试报告与截图位于 build/verification。
