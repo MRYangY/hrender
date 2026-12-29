@@ -8,7 +8,7 @@ await runGpuSample('web-sdk-consumer',async({page,pageUrl,evaluate,navigate,scre
   }`});
   await navigate('Page.navigate',{url:pageUrl});
   const result=await until(async()=>{const value=await evaluate('window.hrenderResult');if(value?.status==='error')throw new Error(value.message);assertNoUnexpectedErrors();return value?.status==='pass'?value:null;},'independent SDK consumer',180000);
-  const adapter=await hardwareAdapter(result.adapter);assert.equal(result.version,'0.1.0');assert.equal(result.shaderAbi,1);assert.equal(result.pixelsCompared,3072);assert.ok(result.maxError<=0.0008);assert.equal(result.cases.length,10);
+  const adapter=await hardwareAdapter(result.adapter);assert.equal(result.version,'0.2.0');assert.equal(result.shaderAbi,2);assert.equal(result.pixelsCompared,3072);assert.ok(result.maxError<=0.0008);assert.equal(result.cases.length,10);
   const calls=await evaluate('window.hrenderGpuCalls');assert.equal(calls[0],'submit');assert.ok(calls.filter(c=>c==='submit').length>calls.filter(c=>c==='map').length);
   await screenshot('web-sdk-consumer.png',true);
   const loss=await evaluate(`(async()=>{const d=window.hrenderTestDevice;d.destroy();const info=await d.lost;await new Promise(r=>requestAnimationFrame(r));let code='';try{window.hrenderEngine.poll();}catch(e){code=e.code;}await window.hrenderEngine.dispose();return {reason:info.reason,code};})()`);

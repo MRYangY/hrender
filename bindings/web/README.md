@@ -1,6 +1,39 @@
-# HRender Web SDK 0.1.0
+# HRender Web SDK 0.2.0
 
-Install the fixed release tarball using `npm install ./hrender-web-0.1.0.tgz`. The package contains the C++ engine compiled to WASM, ES module loader, TypeScript declarations, shader ABI/build manifest and licenses. The browser must support WebGPU and use HTTPS or localhost.
+Install the fixed release tarball using `npm install ./hrender-web-0.2.0.tgz`. The package contains the C++ engine compiled to WASM, ES module loader, TypeScript declarations, shader ABI/build manifest and licenses. The browser must support WebGPU and use HTTPS or localhost.
+
+## Load a trained Gaussian scene
+
+```ts
+import { Engine } from '@haimiandev/hrender';
+
+const engine = await Engine.create({ canvas, maxReferences: 1_500_000 });
+const scene = await engine.loadGaussianPly('./20240324_kouen2.ply');
+engine.setCamera({
+  position: [0, 1, 2], orientation: [1, 0, 0, 0],
+  verticalFovRadians: Math.PI / 3, nearPlane: 0.05, farPlane: 250,
+});
+await engine.prepare();
+const firstFrame = await engine.renderFrame();
+await engine.waitFrame(firstFrame);
+console.log(scene.gaussianCount, scene.shDegree, scene.minimum, scene.maximum);
+```
+
+`loadGaussianPly` also accepts a browser `File` or `Blob` and an optional `{ signal }`.
+It replaces the active scene after successful validation. The reader supports uncompressed
+little-endian PLY 1.0 with float32 Gaussian fields from Graphdeco and Scaniverse
+and spherical harmonics of degree 0–3. It preserves the file's coordinates and
+returns bounds on Gaussian centers. Set the camera using a scene-specific pose.
+The WebGPU path evaluates PLY colors per view. The existing `cpuReference()` is
+available for linear RGB fixture or custom Gaussian scenes.
+
+Input is limited to 256 MiB and up to 1,000,000 records, subject to the device's
+storage binding and buffer limits. The per-frame Tile reference limit is configurable
+with `maxReferences`. For `kouen2`, start with the camera and capacity above.
+See the [original CC0 scene](https://www.wakufactory.jp/wxr/splats/sample.html)
+and [unmodified PLY download](https://wakufactory.sakura.ne.jp/assets/ply/20240324_kouen2.ply).
+
+## Generated and custom scenes
 
 ```ts
 import { Engine, Backend } from '@haimiandev/hrender';

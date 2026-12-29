@@ -29,7 +29,9 @@ class GpuRadixSort {
 public:
     ~GpuRadixSort();
     static Result<std::unique_ptr<GpuRadixSort>> create(rhi::Device& device);
-    Result<std::unique_ptr<RadixSortPlan>> prepare(const rhi::Buffer& input, const rhi::Buffer& inputStatus, uint32_t capacity) const;
+    // Bits above primaryBits must be zero for all primary keys.
+    Result<std::unique_ptr<RadixSortPlan>> prepare(const rhi::Buffer& input, const rhi::Buffer& inputStatus,
+        uint32_t capacity, uint32_t primaryBits = 32) const;
 
 private:
     struct State;

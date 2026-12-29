@@ -6,6 +6,7 @@
 #include "GpuShaders.hpp"
 
 #include <array>
+#include <bit>
 #include <limits>
 
 namespace hrender::gaussian {
@@ -21,6 +22,7 @@ struct Pipelines {
     std::unique_ptr<compute::GpuRadixSort> sort;
     std::unique_ptr<ComputePipeline> ranges;
     std::unique_ptr<ComputePipeline> raster;
+    std::unique_ptr<ComputePipeline> tiledRaster;
     std::unique_ptr<ComputePipeline> display;
 };
 
@@ -70,6 +72,11 @@ Result<std::unique_ptr<GpuGaussianRenderer>> GpuGaussianRenderer::create(Device&
             {3, read, sizeof(abi::GpuRenderParams)}, {4, write, sizeof(GpuScanStatus)}}, {{5, TextureFormat::RGBA32Float}}, {}});
     if (!raster) return raster.error();
     pipelines->raster = std::move(raster).value();
+    auto tiledRaster = device.createComputePipeline({shaders::gaussianRaster, "tiledMain",
+        {{0, read, sizeof(abi::GpuProjectedGaussian)}, {1, read, sizeof(abi::GpuTileReference)}, {2, read, sizeof(abi::GpuTileRange)},
+            {3, read, sizeof(abi::GpuRenderParams)}, {4, write, sizeof(GpuScanStatus)}}, {{5, TextureFormat::RGBA32Float}}, {}});
+    if (!tiledRaster) return tiledRaster.error();
+    pipelines->tiledRaster = std::move(tiledRaster).value();
     auto display = device.createComputePipeline({shaders::gaussianPresent, "csMain",
         {{0, read, sizeof(abi::GpuRenderParams)}, {1, write, sizeof(GpuScanStatus)}, {2, read, 16}, {3, write, 4}}, {}, {{4, TextureFormat::RGBA32Float}}});
     if (!display) return display.error();
@@ -92,17 +99,20 @@ Result<std::unique_ptr<GpuGaussianFrame>> GpuGaussianRenderer::prepare(std::shar
     const ReferenceSettings& settings, TextureFormat presentationFormat) const {
     if (presentationFormat != TextureFormat::RGBA8Unorm && presentationFormat != TextureFormat::BGRA8Unorm)
         return Error{ErrorCode::InvalidArgument, "Unsupported Gaussian presentation format"};
+    const bool hasPlyColor = input && input->hasSphericalHarmonics();
     auto preprocess = state_->pipelines->preprocess->prepare(std::move(input), camera, settings);
     if (!preprocess) return preprocess.error();
-    auto sort = state_->pipelines->sort->prepare(preprocess.value()->references(), preprocess.value()->status(), preprocess.value()->referenceCapacity());
+    const auto grid = preprocess.value()->grid();
+    const uint32_t tileCount = grid.columns * grid.rows;
+    const uint32_t tileKeyBits = hasPlyColor ? std::bit_width(tileCount - 1) : 32u;
+    auto sort = state_->pipelines->sort->prepare(preprocess.value()->references(), preprocess.value()->status(),
+        preprocess.value()->referenceCapacity(), tileKeyBits);
     if (!sort) return sort.error();
     auto frame = std::make_unique<GpuGaussianFrame::State>();
     frame->pipelines = state_->pipelines;
     frame->preprocess = std::move(preprocess).value();
     frame->sort = std::move(sort).value();
     frame->presentationFormat = presentationFormat;
-    const auto grid = frame->preprocess->grid();
-    const uint32_t tileCount = grid.columns * grid.rows;
     const uint64_t pixelCount = uint64_t{settings.extent.width} * settings.extent.height;
     const uint64_t rowBytes = (uint64_t{settings.extent.width} * 4 + 255) & ~uint64_t{255};
     const uint64_t displayBytes = rowBytes * settings.extent.height;
@@ -141,7 +151,8 @@ Result<std::unique_ptr<GpuGaussianFrame>> GpuGaussianRenderer::prepare(std::shar
         BufferBinding{2, frame->ranges.get(), 0, rangeBytes}, BufferBinding{3, gaussianParams, 0, sizeof(abi::GpuRenderParams)}, BufferBinding{4, status, 0, sizeof(GpuScanStatus)}};
     const std::array rasterTextures{TextureBinding{5, frame->linearImage.get()}};
     // One workgroup for each tile, rather than one lane for each tile.
-    auto rasterPass = compute::detail::preparePass(device, *frame->pipelines->raster, rasterBindings, tileCount, 1, rasterTextures);
+    const auto& rasterPipeline = hasPlyColor && settings.tileSize <= 16 ? frame->pipelines->tiledRaster : frame->pipelines->raster;
+    auto rasterPass = compute::detail::preparePass(device, *rasterPipeline, rasterBindings, tileCount, 1, rasterTextures);
     if (!rasterPass) return rasterPass.error();
     frame->passes.push_back(std::move(rasterPass).value());
     const std::array displayBindings{BufferBinding{0, gaussianParams, 0, sizeof(abi::GpuRenderParams)}, BufferBinding{1, status, 0, sizeof(GpuScanStatus)},

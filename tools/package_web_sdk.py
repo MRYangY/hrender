@@ -10,7 +10,7 @@ import subprocess
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 NAME = f"hrender-web-{VERSION}"
 
 
@@ -68,7 +68,7 @@ def pack(out, build, candidate):
     manifest = {
         "name": package["name"], "version": VERSION, "gitCommit": commit, "sourceDirty": dirty,
         "candidate": candidate, "configuration": "Release", "backend": "WebGPU", "profile": "Gaussian GPU Compute",
-        "shaderAbi": 1, "gpuTimestampQueries": False,
+        "shaderAbi": 2, "gpuTimestampQueries": False,
         "toolchains": {"emscripten": "4.0.20", "emdawnwebgpu": "v20251002.162335", "glm": "1.0.1", "typescript": "5.9.3",
                        "llvmCommit": "d163988dd2833f28fbca8c144265108d25ae7bd2"},
         "shaders": "WGSL kernels are embedded in the WASM module",
@@ -113,7 +113,7 @@ def verify(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["pack", "verify"])
-    parser.add_argument("--out", type=Path, default=ROOT / "dist/v0.1.0")
+    parser.add_argument("--out", type=Path, default=ROOT / f"dist/v{VERSION}")
     parser.add_argument("--build", type=Path, default=ROOT / "build/web-release")
     parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()

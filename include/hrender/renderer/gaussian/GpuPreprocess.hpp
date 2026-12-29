@@ -22,11 +22,19 @@ class GpuSceneInput {
 public:
     uint32_t gaussianCount() const noexcept { return count_; }
     const rhi::Buffer& buffer() const noexcept { return *buffer_; }
+    const rhi::Buffer& shBuffer() const noexcept { return *sh_; }
+    uint64_t allocatedBytes() const noexcept { return buffer_->descriptor().size + sh_->descriptor().size; }
+    bool hasSphericalHarmonics() const noexcept { return sh_->descriptor().size > sizeof(float); }
+    uint64_t sceneBytes() const noexcept {
+        return buffer_->descriptor().size + (hasSphericalHarmonics() ? sh_->descriptor().size : 0);
+    }
 
 private:
-    GpuSceneInput(uint32_t count, std::unique_ptr<rhi::Buffer> buffer) : count_(count), buffer_(std::move(buffer)) {}
+    GpuSceneInput(uint32_t count, std::unique_ptr<rhi::Buffer> buffer, std::unique_ptr<rhi::Buffer> sh)
+        : count_(count), buffer_(std::move(buffer)), sh_(std::move(sh)) {}
     uint32_t count_;
     std::unique_ptr<rhi::Buffer> buffer_;
+    std::unique_ptr<rhi::Buffer> sh_;
     friend class GpuPreprocess;
 };
 

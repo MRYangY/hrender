@@ -10,7 +10,9 @@
 
 ## Projection 与 Tile Count
 
-WGSL 使用已有 Gaussian ABI v1，按 [CPU Reference 数学约定](gaussian-reference.md) 将世界中心与协方差投影到屏幕，计算正深度、二维 conic（逆协方差）、保守半开像素 bounds、可见性与 depthKey。每个 Gaussian 对应一条 projected record；被裁剪条目清零且保留 Gaussian ID，数值不可表示设置错误 bit。Tile Count 从同一 projected record 计算矩形覆盖的 Tile 数量，不可见计数为零。
+WGSL 使用 [Gaussian ABI v2](shader-abi.md) 将世界中心与协方差投影到屏幕，计算正深度、二维 conic（逆协方差）、保守半开像素 bounds、可见性与 depthKey。每个 Gaussian 对应一条 projected record，被裁剪条目清零且保留 Gaussian ID，数值不可表示时设置错误 bit。Tile Count 从同一 projected record 计算矩形覆盖的 Tile 数量。
+
+PLY 场景在 Projection binding 5 上传独立的球谐系数。投影中心保留实际相机空间坐标，协方差 Jacobian 在视锥外限制斜率，避免离轴 splat 产生过大的屏幕边界。可见 splat 在同一阶段按视角求值颜色。
 
 Projection/Count/Emit 使用 128-lane 工作组。GPU 实现采用 f32，CPU Reference 采用 double 中间计算后转换为 f32，因此浮点字段使用绝对加相对误差容差，depthKey 通过正深度的 f32 位模式对照并允许明确 ULP 差值。对照用例的可见性、bounds、counts 和 offsets 精确匹配；在真实输入恰落于裁剪或整数边界附近时，两条路径可能因浮点舍入产生分类差别。GPU Emit 必须精确继承 GPU Projection 写入的 depthKey，避免重新计算或 CPU 替代。
 

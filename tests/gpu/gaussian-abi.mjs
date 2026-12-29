@@ -12,7 +12,7 @@ await runGpuSample('gaussian-abi', async ({ pageUrl, evaluate, navigate, screens
     return report?.status === 'pass' ? report : null;
   }, 'Gaussian Shader ABI bitwise readback');
   assert.equal(result.backend, 'WebGPU');
-  assert.equal(result.abiVersion, 1);
+  assert.equal(result.abiVersion, 2);
   assert.equal(result.records, 12);
   assert.equal(result.words, 204);
   assert.equal(result.cpuReference.gaussians, 18);

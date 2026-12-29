@@ -12,7 +12,6 @@ namespace {
 
 constexpr uint32_t workgroupSize = 128;
 constexpr uint32_t digits = 16;
-constexpr uint32_t digitPassCount = 16;
 
 struct Pipelines {
     std::unique_ptr<ComputePipeline> histogram;
@@ -72,8 +71,11 @@ Result<std::unique_ptr<GpuRadixSort>> GpuRadixSort::create(Device& device) {
     return std::unique_ptr<GpuRadixSort>(new GpuRadixSort(std::make_unique<State>(State{&device, std::move(pipelines)})));
 }
 
-Result<std::unique_ptr<RadixSortPlan>> GpuRadixSort::prepare(const Buffer& input, const Buffer& inputStatus, uint32_t capacity) const {
+Result<std::unique_ptr<RadixSortPlan>> GpuRadixSort::prepare(const Buffer& input, const Buffer& inputStatus,
+    uint32_t capacity, uint32_t primaryBits) const {
     auto& device = *state_->device;
+    if (primaryBits > 32) return Error{ErrorCode::InvalidArgument, "Invalid radix primary key width"};
+    const uint32_t digitPassCount = 8 + (primaryBits + 3) / 4;
     const auto allocated = std::max(capacity, 1u);
     const uint64_t recordBytes = uint64_t{allocated} * radixRecordBytes;
     if (recordBytes > device.capabilities().maxStorageBufferBindingSize || recordBytes > device.capabilities().maxBufferSize || recordBytes > SIZE_MAX)
@@ -113,7 +115,7 @@ Result<std::unique_ptr<RadixSortPlan>> GpuRadixSort::prepare(const Buffer& input
     const uint64_t offsetBytes = (histogramCount + 1) * 4;
     if (histogramCount >= std::numeric_limits<uint32_t>::max() || offsetBytes > device.capabilities().maxStorageBufferBindingSize)
         return Error{ErrorCode::CapacityExceeded, "Radix histogram exceeds device capacity"};
-    auto ping = allocate(recordBytes, storage);
+    auto ping = allocate(recordBytes, storage | BufferUsage::CopySource);
     if (!ping) return ping.error();
     auto ranks = allocate(uint64_t{capacity} * 4, storage);
     if (!ranks) return ranks.error();

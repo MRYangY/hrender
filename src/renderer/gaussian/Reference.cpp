@@ -191,6 +191,8 @@ Result<std::vector<uint32_t>> exclusiveScan(std::span<const uint32_t> counts, ui
 }
 
 Result<ReferenceFrame> renderReference(const SceneSnapshot& scene, const Camera& camera, const ReferenceSettings& settings) {
+    if (scene.shStride != 0)
+        return Error{ErrorCode::Unsupported, "PLY spherical harmonics require the GPU renderer"};
     if (scene.gaussians.size() > std::numeric_limits<uint32_t>::max() || scene.gaussians.size() > std::vector<ProjectedGaussian>().max_size())
         return capacity("Gaussian input exceeds reference capacity");
     auto grid = makeTileGrid(settings);

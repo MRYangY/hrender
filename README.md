@@ -6,7 +6,7 @@ A cross-platform, extensible rendering engine for real-time graphics research an
 
 ## Project status
 
-The C++20 Core library, RHI and browser WebGPU backend support the full GPU Gaussian rendering pipeline: Projection/Cull, Tile Count, hierarchical Exclusive Scan, Emit, stable two-key Radix Sort, Tile Range, tile rasterization and GPU Canvas presentation. The public C++ Engine manages resource generations, resize, frame statistics and bounded asynchronous GPU capture. An independent CPU reference and Gaussian Shader ABI v1 provide the correctness baseline. The [Web SDK](bindings/web/README.md) includes WASM and TypeScript bindings. See the [standalone consumer](samples/web-sdk-consumer) and [build guide](docs/build-guide.md).
+The C++20 Core library, RHI and browser WebGPU backend support the full GPU Gaussian rendering pipeline: Projection/Cull, Tile Count, hierarchical Exclusive Scan, Emit, stable two-key Radix Sort, Tile Range, tile rasterization and GPU Canvas presentation. The public C++ Engine manages resource generations, resize, frame statistics and bounded asynchronous GPU capture. The [Web SDK](bindings/web/README.md) loads uncompressed Graphdeco and Scaniverse 3DGS PLY files through WASM and evaluates degree 0–3 spherical harmonics on WebGPU. See the [standalone consumer](samples/web-sdk-consumer) and [build guide](docs/build-guide.md).
 
 ## Build and test
 

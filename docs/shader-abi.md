@@ -17,7 +17,7 @@
 - 三维 global invocation id 转为线性 index，guard 使用两边 `arrayLength`，避免非整倍数 Dispatch 访问超出范围。
 - 计算为 `f(x) = 3x + 7` 的 u32 模 2³² 算术。两次 GPU Pass 分别输出 `f(x)` 和 `f(f(x))`，CPU 参考逐项精确匹配；Buffer 前后保护区需保持初始值 `0xDEADBEEF`。
 
-## Gaussian Shader ABI v1
+## Gaussian Shader ABI v2
 
 逻辑数据位于 `Scene.hpp` 和 `Reference.hpp`。GPU 打包结构及转换位于 `include/hrender/renderer/gaussian/ShaderAbi.hpp`，WGSL 类型定义位于 `shaders/gaussian/abi.wgsl`。打包类型采用 IEEE 754 `f32` 和 `u32`，显式填充为零，C++ 对 size、alignment、offset、standard-layout 与 trivially-copyable 进行静态断言。
 
@@ -36,7 +36,9 @@
 
 ## GPU Preprocess 与 Scan 状态
 
-Gaussian ABI v1 的六个既有结构布局保持兼容。新增通用 Scan 参数单条结构体包含四个 u32（count、capacity、0、0），size 与 stride 为 16 bytes。`compute::GpuScanStatus` 与 WGSL `GpuScanStatus` 的字段偏移为 0 flags（atomic<u32>）、4 total（饱和引用总数）、8 reserved0、12 reserved1。C++ size 16、alignment 16。每帧使用单条状态记录，GPU 写入 flags 与 total，reserved 字段由 status reset 清零。
+六个既有结构维持原有布局。Projection 的 group 0 binding 5 新增只读 `array<f32>`。对于 PLY 数据，每个 Gaussian 存放 3、12、27 或 48 个系数，按 R、G、B 分组，每个分组以 DC 开头。原有 RGB 场景在该位置绑定一个占位 float。Projection 用世界空间的相机到 Gaussian 方向求值，按 sRGB 解码为线性 RGB 后写入投影记录，供后续 Alpha 合成。
+
+通用 Scan 参数单条结构体包含四个 u32（count、capacity、0、0），size 与 stride 为 16 bytes。`compute::GpuScanStatus` 与 WGSL `GpuScanStatus` 的字段偏移为 0 flags（atomic<u32>）、4 total（饱和引用总数）、8 reserved0、12 reserved1。C++ size 16、alignment 16。每帧使用单条状态记录，GPU 写入 flags 与 total，reserved 字段由 status reset 清零。
 
 | Flag bit | 定义 |
 |---|---|

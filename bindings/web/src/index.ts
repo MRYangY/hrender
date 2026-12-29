@@ -2,7 +2,7 @@ import createModule from './hrender-wasm.mjs';
 
 export const Backend = {WebGPU:'WebGPU', Vulkan:'Vulkan', OpenGL:'OpenGL', OpenGLES:'OpenGLES'} as const;
 export type Backend = typeof Backend[keyof typeof Backend];
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 export type Vec3 = readonly [number, number, number];
 export type Quaternion = readonly [number, number, number, number]; // w,x,y,z
 export interface Extent {width:number; height:number}
@@ -35,6 +35,12 @@ export interface DebugCaptureRequest {pass:Exclude<DebugPass,'frame.statistics'>
 export interface DebugCapture {requestId:number; frameId:number; pass:DebugPass; totalRecords:number; recordCount:number; truncated:boolean;
   error:ErrorInfo|null; statistics:FrameStatistics|null; fields:ReadonlyArray<{field:DebugField; type:'u32'; values:Uint32Array} | {field:DebugField; type:'f32'; values:Float32Array}>;}
 export interface Fixture {gaussianCount:number; camera:Camera; recommendedExtent:Extent; background:Vec3}
+export interface GaussianPlyScene {
+  gaussianCount:number;
+  shDegree:0|1|2|3;
+  minimum:Vec3;
+  maximum:Vec3;
+}
 export interface CpuReference {extent:Extent; visibleGaussians:number; referenceCount:number; pixels:Float32Array} // linear RGB, T
 type Module = Awaited<ReturnType<typeof createModule>>;
 type Envelope<T> = {ok:true;value:T}|{ok:false;error:ErrorInfo};
@@ -94,6 +100,49 @@ export class Engine {
   }
   createScene():Scene{return new Scene();}
   setScene(scene:Scene):void{this.#sync(()=>{const data=scene.packed();this.#withArray(data,p=>this.#call('hr_scene',['number','number'],[p,scene.gaussianCount]));});}
+  /** Replaces the scene with a binary little-endian 3DGS PLY. Set the camera after loading. */
+  async loadGaussianPly(source:Blob|URL|string, options:{signal?:AbortSignal}={}):Promise<GaussianPlyScene> {
+    return this.#operation(async()=>{
+      const maxBytes=256*1024*1024;
+      const tooLarge=()=>new HRenderError('CapacityExceeded','PLY exceeds the 256 MiB input limit');
+      let bytes:Uint8Array;
+      options.signal?.throwIfAborted();
+      if(source instanceof Blob){
+        if(source.size>maxBytes)throw tooLarge();
+        bytes=new Uint8Array(await source.arrayBuffer());
+      }else{
+        const response=await fetch(source,{signal:options.signal});
+        if(!response.ok||!response.body)throw new HRenderError('BackendError',`Unable to fetch PLY (HTTP ${response.status})`);
+        if(Number(response.headers.get('content-length'))>maxBytes){
+          await response.body.cancel();
+          throw tooLarge();
+        }
+        const reader=response.body.getReader();
+        const chunks:Uint8Array[]=[];
+        let size=0;
+        try{
+          for(;;){
+            const {done,value}=await reader.read();
+            if(done)break;
+            size+=value.byteLength;
+            if(size>maxBytes){await reader.cancel();throw tooLarge();}
+            chunks.push(value);
+          }
+        }finally{reader.releaseLock();}
+        bytes=new Uint8Array(size);
+        let offset=0;
+        for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+      }
+      options.signal?.throwIfAborted();
+      if(!bytes.length)throw invalid('Empty Gaussian PLY');
+      const pointer=this.#module._malloc(bytes.length);
+      if(!pointer)throw tooLarge();
+      try{
+        this.#module.HEAPU8.set(bytes,pointer);
+        return this.#call<GaussianPlyScene>('hr_ply',['number','number'],[pointer,bytes.length]);
+      }finally{this.#module._free(pointer);}
+    });
+  }
   loadFixture():Fixture{return this.#sync(()=>this.#call<Fixture>('hr_fixture'));}
   setCamera(camera:Camera):void{this.#sync(()=>this.#withArray(new Float32Array([...tuple(camera.position,3,'position'),...tuple(camera.orientation,4,'orientation'),finite(camera.verticalFovRadians,'FOV'),finite(camera.nearPlane,'near'),finite(camera.farPlane,'far')]),p=>this.#call('hr_camera',['number'],[p])));}
   capabilities():Capabilities{return this.#sync(()=>this.#call('hr_capabilities'));}

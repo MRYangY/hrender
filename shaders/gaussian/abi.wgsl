@@ -1,4 +1,4 @@
-// HRender Gaussian Shader ABI v1. Keep in sync with ShaderAbi.hpp.
+// HRender Gaussian Shader ABI v2. Keep in sync with ShaderAbi.hpp.
 struct GpuGaussian {
     positionOpacity: vec4f,
     covariance0: vec4f,

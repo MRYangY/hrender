@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(HRender VERSION 0.1.0 LANGUAGES CXX)
+project(HRender VERSION 0.2.0 LANGUAGES CXX)
 
 include(FetchContent)
 if(POLICY CMP0135)
@@ -83,7 +83,7 @@ target_link_libraries(hrender_compute PUBLIC hrender::rhi)
 target_include_directories(hrender_compute PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set_target_properties(hrender_compute PROPERTIES CXX_EXTENSIONS OFF)
 
-add_library(hrender_scene STATIC src/math/Math.cpp src/scene/Camera.cpp src/scene/Scene.cpp src/assets/GaussianFixture.cpp)
+add_library(hrender_scene STATIC src/math/Math.cpp src/scene/Camera.cpp src/scene/Scene.cpp src/assets/GaussianFixture.cpp src/assets/GaussianPly.cpp)
 add_library(hrender::scene ALIAS hrender_scene)
 target_link_libraries(hrender_scene PUBLIC hrender::core glm::glm)
 set_target_properties(hrender_scene PROPERTIES CXX_EXTENSIONS OFF)

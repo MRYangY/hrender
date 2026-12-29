@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0
+
+- Add Graphdeco and Scaniverse PLY loading through the C++ asset layer and the Web SDK's `Engine.loadGaussianPly` URL and file API.
+- Evaluate degree 0–3 spherical harmonics per view with WebGPU. Extend Shader ABI v2 with a separate spherical harmonics binding.
+- Reduce stable radix ranking work and reuse projected Gaussian data across lanes during PLY rasterization.
+- Add a hardware browser integration test for PLY import, analytic GPU color checks and full-resolution `kouen2` rendering.
+
 ## v0.1.0
 
 - Added the WebGPU WASM and TypeScript SDK, independent consumer test, deterministic package metadata and SHA-256 verification.

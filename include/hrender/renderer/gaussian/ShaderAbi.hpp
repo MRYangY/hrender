@@ -9,7 +9,7 @@
 
 namespace hrender::gaussian::abi {
 
-inline constexpr uint32_t version = 1;
+inline constexpr uint32_t version = 2;
 using Float4 = std::array<float, 4>;
 using UInt4 = std::array<uint32_t, 4>;
 

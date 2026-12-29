@@ -1,5 +1,6 @@
 #include <hrender/Engine.hpp>
 #include <hrender/assets/GaussianFixture.hpp>
+#include <hrender/assets/GaussianPly.hpp>
 #include <hrender/core/Version.hpp>
 #include <hrender/platform/Browser.hpp>
 #include <hrender/renderer/gaussian/ShaderAbi.hpp>
@@ -145,6 +146,27 @@ EMSCRIPTEN_KEEPALIVE const char* hr_scene(const float* packed,uint32_t count) {
     auto instance=source.addGaussianInstance({asset.value(),{}}); if(!instance) return failure(instance.error());
     auto snapshot=source.snapshot(); if(!snapshot) return failure(snapshot.error());
     auto status=engine->setScene(snapshot.value()); if(!status) return failure(status.error()); scene=std::move(snapshot).value(); return success();
+}
+EMSCRIPTEN_KEEPALIVE const char* hr_ply(const std::byte* bytes, uint32_t length) {
+    if (!engine) return unavailable();
+    if (!bytes || !length) return failure({ErrorCode::InvalidArgument, "Empty Gaussian PLY"});
+    const auto& caps = engine->capabilities();
+    const auto storage = std::min(caps.maxStorageBufferBindingSize, caps.maxBufferSize);
+    const auto limit = std::min<uint64_t>(storage / sizeof(gaussian::abi::GpuProjectedGaussian), 1'000'000);
+    auto asset = assets::loadGaussianPly({bytes, length}, static_cast<uint32_t>(limit), storage);
+    if (!asset) return failure(asset.error());
+    auto& value = asset.value();
+    auto metadata = val::object();
+    metadata.set("gaussianCount", double(value.scene.gaussians.size()));
+    const auto stride = value.scene.shStride;
+    metadata.set("shDegree", uint32_t(std::sqrt(stride / 3)) - 1);
+    metadata.set("minimum", triple(value.minimum));
+    metadata.set("maximum", triple(value.maximum));
+    auto status = engine->setScene(std::move(value.scene));
+    if (!status) return failure(status.error());
+    scene = {};
+    scene.shStride = stride;
+    return success(metadata);
 }
 EMSCRIPTEN_KEEPALIVE const char* hr_fixture() {
     if(!engine) return unavailable(); auto fixture=assets::makeGaussianFixture(); if(!fixture) return failure(fixture.error());

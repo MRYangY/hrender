@@ -70,7 +70,8 @@ Result<std::unique_ptr<GpuPreprocess>> GpuPreprocess::create(rhi::Device& device
     constexpr auto read = StorageAccess::ReadOnly;
     constexpr auto write = StorageAccess::ReadWrite;
     auto projection = pipeline(device, shaders::gaussianProjection, {{0, read, sizeof(GpuGaussian)}, {1, read, sizeof(GpuCamera)},
-        {2, read, sizeof(GpuRenderParams)}, {3, write, sizeof(GpuProjectedGaussian)}, {4, write, sizeof(compute::GpuScanStatus)}});
+        {2, read, sizeof(GpuRenderParams)}, {3, write, sizeof(GpuProjectedGaussian)}, {4, write, sizeof(compute::GpuScanStatus)},
+        {5, read, sizeof(float)}});
     if (!projection) return projection.error();
     pipelines->projection = std::move(projection).value();
     auto count = pipeline(device, shaders::gaussianTileCount, {{0, read, sizeof(GpuProjectedGaussian)}, {1, read, sizeof(GpuRenderParams)},
@@ -97,6 +98,16 @@ Result<std::shared_ptr<const GpuSceneInput>> GpuPreprocess::uploadScene(const Sc
     if (scene.gaussians.size() >= std::numeric_limits<uint32_t>::max())
         return Error{ErrorCode::CapacityExceeded, "GPU scene input count exceeds u32 capacity"};
     const auto count = static_cast<uint32_t>(scene.gaussians.size());
+    const auto stride = scene.shStride;
+    if ((stride != 0 && stride != 3 && stride != 12 && stride != 27 && stride != 48) ||
+        uint64_t{count} * stride != scene.sh.size() ||
+        std::ranges::any_of(scene.sh, [](float value) { return !std::isfinite(value); }))
+        return Error{ErrorCode::InvalidArgument, "Invalid Gaussian spherical harmonics"};
+    auto shData = std::span<const float>(scene.sh);
+    const float emptySh = 0.0f;
+    if (shData.empty()) shData = std::span(&emptySh, 1);
+    if (shData.size_bytes() > caps.maxBufferSize || shData.size_bytes() > caps.maxStorageBufferBindingSize)
+        return Error{ErrorCode::CapacityExceeded, "Gaussian spherical harmonics exceed device buffer limits"};
     const uint64_t inputBytes = uint64_t{std::max(count, 1u)} * sizeof(GpuGaussian);
     if (inputBytes > SIZE_MAX || inputBytes > caps.maxBufferSize || inputBytes > caps.maxStorageBufferBindingSize)
         return Error{ErrorCode::CapacityExceeded, "GPU scene input exceeds device buffer limits"};
@@ -109,7 +120,9 @@ Result<std::shared_ptr<const GpuSceneInput>> GpuPreprocess::uploadScene(const Sc
     if (packed.empty()) packed.emplace_back();
     auto buffer = state_->device->createBuffer({inputBytes, BufferUsage::Storage}, std::as_bytes(std::span(packed)));
     if (!buffer) return buffer.error();
-    return std::shared_ptr<const GpuSceneInput>(new GpuSceneInput(count, std::move(buffer).value()));
+    auto sh = state_->device->createBuffer({shData.size_bytes(), BufferUsage::Storage}, std::as_bytes(shData));
+    if (!sh) return sh.error();
+    return std::shared_ptr<const GpuSceneInput>(new GpuSceneInput(count, std::move(buffer).value(), std::move(sh).value()));
 }
 
 Result<std::unique_ptr<GpuPreprocessFrame>> GpuPreprocess::prepare(std::shared_ptr<const GpuSceneInput> input,
@@ -192,7 +205,8 @@ Result<std::unique_ptr<GpuPreprocessFrame>> GpuPreprocess::prepare(std::shared_p
     if (n) {
         const std::array projectionBindings{BufferBinding{0, &frame->input->buffer(), 0, inputBytes},
             BufferBinding{1, cameraBuffer.value(), 0, sizeof(packedCamera)}, BufferBinding{2, params.value(), 0, sizeof(packedParams)},
-            BufferBinding{3, frame->projected, 0, projectedBytes}, BufferBinding{4, frame->status, 0, sizeof(zero)}};
+            BufferBinding{3, frame->projected, 0, projectedBytes}, BufferBinding{4, frame->status, 0, sizeof(zero)},
+            BufferBinding{5, &frame->input->shBuffer(), 0, frame->input->shBuffer().descriptor().size}};
         auto projection = compute::detail::preparePass(device, *frame->pipelines->projection, projectionBindings, n, workgroupSize);
         if (!projection) return projection.error();
         frame->preScan.push_back(std::move(projection).value());
@@ -245,7 +259,7 @@ const Buffer& GpuPreprocessFrame::references() const noexcept { return *state_->
 const Buffer& GpuPreprocessFrame::status() const noexcept { return *state_->status; }
 const Buffer& GpuPreprocessFrame::parameters() const noexcept { return *state_->parameters; }
 uint64_t GpuPreprocessFrame::allocatedBufferBytes() const noexcept {
-    uint64_t bytes = state_->input->buffer().descriptor().size + state_->scan->allocatedBufferBytes();
+    uint64_t bytes = state_->input->allocatedBytes() + state_->scan->allocatedBufferBytes();
     for (const auto& buffer : state_->buffers) bytes += buffer->descriptor().size;
     return bytes;
 }

@@ -38,6 +38,10 @@ struct WorldGaussian {
 struct SceneSnapshot {
     // Stable Gaussian ID = index in this sequence (instance insertion order, then asset order).
     std::vector<WorldGaussian> gaussians;
+    // PLY color is stored per Gaussian, then per channel, in SH basis order (DC first).
+    // A stride of zero selects the original linear RGB path.
+    uint32_t shStride = 0;
+    std::vector<float> sh;
 };
 
 class Scene {

@@ -358,7 +358,7 @@ Result<uint64_t> Engine::renderFrame() {
     statistics->tileCount = pre.grid().columns * pre.grid().rows;
     statistics->referenceCapacity = pre.referenceCapacity();
     statistics->radixPasses = frame->radixPasses();
-    statistics->sceneAssetBytes = state_->sceneInput->buffer().descriptor().size;
+    statistics->sceneAssetBytes = state_->sceneInput->sceneBytes();
     statistics->allocatedBufferBytes = frame->allocatedBufferBytes();
     statistics->allocatedTextureBytes = frame->allocatedTextureBytes();
     statistics->referenceBufferBytes = pre.references().descriptor().size;

@@ -72,3 +72,85 @@ fn csMain(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups: 
         textureStore(outputImage, vec2i(pixel), shade(pixel, tile));
     }
 }
+
+var<workgroup> batch: array<GpuProjectedGaussian, 64>;
+var<workgroup> tileRange: vec2u;
+var<workgroup> unfinished: atomic<u32>;
+var<workgroup> tileDone: bool;
+
+fn blend(pixel: vec2u, gaussian: GpuProjectedGaussian, accumulated: vec4f) -> vec4f {
+    if (gaussian.metadata.x == 0u || any(pixel < gaussian.bounds.xy) || any(pixel >= gaussian.bounds.zw)) {
+        return accumulated;
+    }
+    let delta = vec2f(pixel) + 0.5 - gaussian.centerDepthOpacity.xy;
+    let conic = gaussian.conic.xyz;
+    let q = max(0.0, conic.x * delta.x * delta.x + 2.0 * conic.y * delta.x * delta.y + conic.z * delta.y * delta.y);
+    if (q > params.thresholds.x * params.thresholds.x) { return accumulated; }
+    let alpha = min(params.thresholds.w, gaussian.centerDepthOpacity.w * exp(-0.5 * q));
+    if (alpha < params.thresholds.z) { return accumulated; }
+    return vec4f(accumulated.xyz + accumulated.w * alpha * gaussian.color.xyz, accumulated.w * (1.0 - alpha));
+}
+
+fn storeBlend(pixel: vec2u, color: vec4f) {
+    textureStore(outputImage, vec2i(pixel), vec4f(color.xyz + color.w * params.background.xyz, color.w));
+}
+
+// Tiles up to 16x16 use one workgroup-local fetch of each Gaussian for both
+// pixels per lane. Storage traffic no longer scales with the number of pixels.
+@compute @workgroup_size(128)
+fn tiledMain(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups: vec3u,
+             @builtin(local_invocation_index) lane: u32) {
+    let tile = group.x + group.y * groups.x;
+    if (tile >= params.grid.w * params.limits.x) { return; }
+    if (lane == 0u) {
+        tileRange = vec2u(0u);
+        if (atomicLoad(&status.flags) == 0u) {
+            let range = ranges[tile].range;
+            if (range.y >= range.x && range.y <= status.total && range.y <= arrayLength(&sorted)) {
+                tileRange = range;
+            } else {
+                atomicOr(&status.flags, TILE_RASTER_INVALID);
+            }
+        }
+    }
+    let range = workgroupUniformLoad(&tileRange);
+    let origin = vec2u(tile % params.grid.w, tile / params.grid.w) * params.grid.z;
+    let extent = min(vec2u(params.grid.z), params.grid.xy - origin);
+    let area = extent.x * extent.y;
+    let pixel0 = origin + vec2u(lane % extent.x, lane / extent.x);
+    let pixel1 = origin + vec2u((lane + 128u) % extent.x, (lane + 128u) / extent.x);
+    var color0 = vec4f(0.0, 0.0, 0.0, 1.0);
+    var color1 = color0;
+    var active0 = lane < area;
+    var active1 = lane + 128u < area;
+    for (var base = range.x; base < range.y; base += 64u) {
+        if (lane == 0u) { atomicStore(&unfinished, 0u); }
+        let size = min(64u, range.y - base);
+        if (lane < size) {
+            let key = sorted[base + lane].keys;
+            let data = projected[key.z];
+            if (key.x != tile || key.z >= params.limits.y || data.metadata.x == 0u ||
+                data.metadata.y != key.y || data.metadata.z != key.z) {
+                atomicOr(&status.flags, TILE_RASTER_INVALID);
+            }
+            batch[lane] = data;
+        }
+        workgroupBarrier();
+        for (var i = 0u; i < size && (active0 || active1); i += 1u) {
+            if (active0) {
+                color0 = blend(pixel0, batch[i], color0);
+                active0 = params.background.w == 0.0 || color0.w > params.background.w;
+            }
+            if (active1) {
+                color1 = blend(pixel1, batch[i], color1);
+                active1 = params.background.w == 0.0 || color1.w > params.background.w;
+            }
+        }
+        if (active0 || active1) { atomicOr(&unfinished, 1u); }
+        workgroupBarrier();
+        if (lane == 0u) { tileDone = atomicLoad(&unfinished) == 0u; }
+        if (workgroupUniformLoad(&tileDone)) { break; }
+    }
+    if (lane < area) { storeBlend(pixel0, color0); }
+    if (lane + 128u < area) { storeBlend(pixel1, color1); }
+}

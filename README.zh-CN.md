@@ -6,7 +6,7 @@
 
 ## 项目状态
 
-已提供 C++20 Core 库、RHI 和浏览器 WebGPU 后端，并实现完整 GPU Gaussian 渲染流水线（Projection/Cull、Tile Count、分层 Exclusive Scan、Emit、稳定双键 Radix Sort、Tile Range、Tile Raster 和 GPU Canvas 呈现）。公共 C++ Engine 已实现资源代际管理、Resize、帧统计及有界异步 GPU Capture。独立 CPU Reference 与 Shader ABI v1 提供正确性基线，[Web SDK](bindings/web/README.md) 提供 WASM 和 TypeScript 绑定，参见[独立消费者示例](samples/web-sdk-consumer)与[构建指南](docs/build-guide.md)。
+已提供 C++20 Core 库、RHI 和浏览器 WebGPU 后端，并实现完整 GPU Gaussian 渲染流水线（Projection/Cull、Tile Count、分层 Exclusive Scan、Emit、稳定双键 Radix Sort、Tile Range、Tile Raster 和 GPU Canvas 呈现）。公共 C++ Engine 提供资源代际管理、Resize、帧统计及有界异步 GPU Capture。[Web SDK](bindings/web/README.md) 可通过 WASM 加载 Graphdeco 和 Scaniverse 的未压缩 3DGS PLY，并在 WebGPU 上求值 SH0–SH3。参见[独立消费者示例](samples/web-sdk-consumer)与[构建指南](docs/build-guide.md)。
 
 ## 构建与测试
 

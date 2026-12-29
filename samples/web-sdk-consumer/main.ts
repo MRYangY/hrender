@@ -11,10 +11,10 @@ async function rejected(work:()=>unknown|Promise<unknown>,code:string){try{await
 function field(capture:DebugCapture,name:string){const value=capture.fields.find(item=>item.field===name);check(value,`Missing capture field ${name}`);return value.values;}
 
 async function run(){
-  check(VERSION==='0.1.0','package version');
+  check(VERSION==='0.2.0','package version');
   await rejected(()=>Engine.create({backend:Backend.Vulkan,canvas}),'Unsupported');pass('Unsupported backend returns typed error');
   const engine=await Engine.create({canvas,backend:Backend.WebGPU});
-  const version=engine.version();check(version.version===VERSION&&version.shaderAbi===1,'WASM version/ABI');
+  const version=engine.version();check(version.version===VERSION&&version.shaderAbi===2,'WASM version/ABI');
   const caps=engine.capabilities();check(caps.backend==='WebGPU'&&caps.maxStorageBuffersPerShaderStage>=7,'actual capabilities');pass('WASM version and hardware capabilities');
   const fixture=engine.loadFixture();check(fixture.gaussianCount===18,'fixture count');
   await engine.prepare();const frame=await engine.renderFrame();const stats=await engine.waitFrame(frame);

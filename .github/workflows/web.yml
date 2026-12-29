@@ -29,7 +29,7 @@ jobs:
           npm ci --prefix bindings/web
           npm run build --prefix bindings/web
           python3 tools/package_web_sdk.py pack --candidate --out build/sdk-candidate
-          python3 tools/prepare_sdk_consumer.py build/sdk-candidate/hrender-web-0.1.0.tgz
+          python3 tools/prepare_sdk_consumer.py build/sdk-candidate/hrender-web-0.2.0.tgz
           npm install --prefix build/sdk-consumer --ignore-scripts --no-package-lock
           npm run build --prefix build/sdk-consumer
       - name: GPU validation status
