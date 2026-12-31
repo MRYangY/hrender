@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Windows batch entry points for the Vulkan Viewer, individual test builds, and the native and Web SDKs.
+
 - Add the Vulkan 1.2 RHI backend, offscreen rendering, and a Windows swapchain surface.
 - Add a native Vulkan Viewer for local PLY files with orbit, pan, and zoom controls.
 - Reuse GPU samples for Vulkan and verify Gaussian stages, Engine diagnostics, SH0–SH3, and window presentation on hardware.

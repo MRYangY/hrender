@@ -28,6 +28,7 @@
 
 - Vulkan 1.2 后端支持同一套 Gaussian GPU 流水线、离屏目标与 Windows 交换链。Windows Viewer 可加载本地 PLY 并用鼠标操作相机。
 - RTX 3060 实机已验证基础图形与计算、阶段和像素对照、Engine Diagnostics、SH0–SH3 与真实 `kouen2` 场景。跨后端误差与覆盖边界见 [Vulkan 实机记录](docs/validation/vulkan.md)。
+- Windows 提供 Viewer 一键编译启动、各测试项目的编译入口和独立 SDK 编译脚本。[Windows 批处理入口](docs/build-guide.md#windows-批处理入口)
 
 ## 后续里程碑（Planned）
 

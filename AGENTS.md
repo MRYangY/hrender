@@ -22,4 +22,6 @@
 
 使用 [构建指南](docs/build-guide.md) 中的 CMake Presets。提交前运行适用的构建和测试，更新 ROADMAP 与 CHANGELOG 中受影响的内容。
 
+新增独立测试项目或 GPU 验收示例时，在项目旁提供 Windows `.bat` 编译入口。CMake 项目复用 `tools/windows/build-target.bat` 和对应的 preset。SDK 保有独立编译入口，并在构建指南中记录产物位置。
+
 如果仓库根目录存在 `.codegraph/`，优先使用 `codegraph_explore` 或 `codegraph explore` 理解现有代码；没有索引时直接使用常规工具。

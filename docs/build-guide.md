@@ -2,6 +2,32 @@
 
 当前发布版本为 **v0.2.0**，源码标签指向 `393446c`。[v0.2.0 发布页](https://github.com/MRYangY/hrender/releases/tag/v0.2.0)
 
+## Windows 批处理入口
+
+在仓库根目录用 PowerShell 或命令提示符运行。Viewer 的 `run.bat` 可双击，用内置场景启动。传入 PLY 时，相对路径以调用脚本时的目录为准。
+
+```powershell
+.\samples\vulkan-viewer\run.bat
+.\samples\vulkan-viewer\run.bat "D:\Scenes\my scene.ply"
+.\samples\vulkan-viewer\run.bat --smoke "D:\Scenes\my scene.ply"
+```
+
+脚本复用 CMake Presets。Native 需要 CMake、Ninja 和 C++20 编译器，Vulkan 与 WebGPU 的附加依赖见下文。若工具链已放到本仓库的 `build/toolchains/`，脚本会找到其中的 Naga 或 emsdk。外部 emsdk 可通过 `EMSDK` 指定。
+
+| 编译对象 | 脚本 |
+|---|---|
+| Native 单元测试 | `tests/build.bat` 编译全部，`tests/build-core.bat`、`tests/build-gaussian.bat`、`tests/build-rhi.bat` 单独编译 |
+| CPU Reference | `samples/gaussian-reference/build.bat` |
+| Hello Triangle、Hello Compute、Gaussian Renderer、Engine Diagnostics | 各自目录下的 `build.bat` 默认编译 WebGPU，传 `vulkan` 编译原生 Vulkan |
+| Gaussian ABI、Gaussian Preprocess | `samples/gaussian-abi/build.bat`、`samples/gaussian-preprocess/build.bat` |
+| Vulkan Viewer | `samples/vulkan-viewer/build.bat` 编译，`samples/vulkan-viewer/run.bat` 编译后启动 |
+| Web SDK 消费与 PLY 浏览器测试 | `samples/web-sdk-consumer/build.bat` 构建测试所用的独立消费者，供两个 Node 测试脚本使用 |
+| 浏览器 GPU 测试所需产物 | `tests/gpu/build.bat` 构建全部 WebGPU 示例和独立 SDK 消费者 |
+| Web SDK | `bindings/web/build.bat` 编译 WASM 和 TypeScript，打包并校验到 `build/windows-sdk/` |
+| Native C++ SDK | `tools/windows/build-native-sdk.bat` 编译 Release 静态库，传 `vulkan` 改用 `vulkan-debug` 预设 |
+
+编译脚本返回构建退出码。CPU 测试仍用 `ctest` 运行。Web SDK 消费者脚本会打印构建目录，将其传给 `tests/gpu/web-sdk-consumer.mjs` 或 `tests/gpu/gaussian-ply.mjs`。
+
 ## Native Core
 
 当前构建依赖 CMake 3.21+、Ninja 和支持 C++20 的编译器（如较新版本的 MSVC、GCC 或 Clang）。Windows 使用 MSVC 时先启动 Visual Studio Developer PowerShell 或 Native Tools Command Prompt，再运行命令。
