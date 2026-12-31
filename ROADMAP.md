@@ -1,6 +1,6 @@
 # HRender 路线图
 
-v0.1.0 Foundation 的发布状态以 [GitHub Release](https://github.com/MRYangY/hrender/releases/tag/v0.1.0) 为准。
+当前发布版本为 **v0.2.0**。[GitHub Releases](https://github.com/MRYangY/hrender/releases)
 
 ## v0.1.0 Foundation
 
@@ -14,9 +14,11 @@ v0.1.0 Foundation 的发布状态以 [GitHub Release](https://github.com/MRYangY
 - [x] Web SDK：WASM / TypeScript Binding、独立消费者示例、manifest 与校验。
 - [x] Real GPU Release：真实设备端到端验证、版本与哈希、发布 v0.1.0。
 
-源码标签指向 `9c5338f`。[Native CI](https://github.com/MRYangY/hrender/actions/runs/52207751794) 与 [Web CI](https://github.com/MRYangY/hrender/actions/runs/52207751957) 均通过。Chrome 159 / RTX 3060 实机通过 7 组测试，独立消费者通过 10 个场景，3,072 个像素的最大误差为 4.18×10⁻⁷ 以内。三个公开下载文件均已回下载并核对 SHA-256。
+`v0.1.0` 标签指向 `2cb1b7c`。历史验证记录中的 Native CI 与 Web CI 均在 `9c5338f` 上通过。Chrome 159 / RTX 3060 实机通过 7 组测试，独立消费者通过 10 个场景，3,072 个像素的最大误差在 4.18×10⁻⁷ 以内。三个发布文件均已下载并核对 SHA-256。[v0.1.0 发布页](https://github.com/MRYangY/hrender/releases/tag/v0.1.0) · [Native CI](https://github.com/MRYangY/hrender/actions/runs/52207751794) · [Web CI](https://github.com/MRYangY/hrender/actions/runs/52207751957)
 
 ## v0.2.0 WebGPU 真实 Gaussian 场景
+
+`v0.2.0` 标签指向 `393446c`。Web SDK 的 tarball、manifest 和 SHA-256 校验文件均已发布。[v0.2.0 发布页](https://github.com/MRYangY/hrender/releases/tag/v0.2.0)
 
 - 未压缩 Graphdeco 与 Scaniverse PLY、SH0–SH3，公开 SDK URL 和文件入口。
 - 以完整 `kouen2` 作为 Lab 06 与独立 SDK 消费者的共同验收资产。

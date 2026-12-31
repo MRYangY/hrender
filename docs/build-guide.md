@@ -1,5 +1,7 @@
 # HRender 构建指南
 
+当前发布版本为 **v0.2.0**，源码标签指向 `393446c`。[v0.2.0 发布页](https://github.com/MRYangY/hrender/releases/tag/v0.2.0)
+
 ## Native Core
 
 当前构建依赖 CMake 3.21+、Ninja 和支持 C++20 的编译器（如较新版本的 MSVC、GCC 或 Clang）。Windows 使用 MSVC 时先启动 Visual Studio Developer PowerShell 或 Native Tools Command Prompt，再运行命令。
@@ -96,10 +98,11 @@ GPU Gaussian Renderer 覆盖完整 GPU 排序、Tile Range、线性 RGBA32Float 
 | 配置项 | 当前实现 |
 |---|---|
 | `HRENDER_ENABLE_WEBGPU` | 启用浏览器 WebGPU 后端，要求固定 SDK |
+| `HRENDER_BUILD_WEB_SDK` | 构建 Web SDK 的 WASM 模块，`web-release` 预设默认开启 |
 | `HRENDER_BUILD_SAMPLES` | Native 构建 Gaussian Reference，WebGPU 构建 Hello Triangle、Hello Compute、Gaussian ABI Probe、GPU Preprocess、GPU Gaussian Renderer 与 Engine Diagnostics |
 | `HRENDER_BUILD_TESTS` | Native Core / RHI 单元测试 |
 
-Vulkan、OpenGL / GLES、完整 Compute Profile 和 Web SDK 发行包处于 Planned 状态。当前 Native 构建包含完整 CPU Gaussian Reference 与 RHI 显式 Unsupported 分支；浏览器 WebGPU 已实现完整 GPU Gaussian 渲染与 Engine + Diagnostics。
+Vulkan、OpenGL / GLES 和完整 Compute Profile 处于 Planned 状态。Native 构建提供完整 CPU Gaussian Reference，未实现的后端返回 `Unsupported`。浏览器 WebGPU 提供完整 GPU Gaussian 渲染、Engine 与 Diagnostics，Web SDK 通过 GitHub Releases 分发。
 
 ## Web SDK 与独立消费验证
 
@@ -118,7 +121,7 @@ cd ../..
 node tests/gpu/web-sdk-consumer.mjs 'C:\Program Files\Google\Chrome\Application\chrome.exe' build/sdk-consumer
 ```
 
-正式构建从干净的 v0.2.0 标签开始，重新构建 WASM 和 TypeScript。打包与验证时省略 --candidate 和 --out，从 dist/v0.2.0 取出 tgz 重做独立消费测试。发布同目录的 tgz、manifest.json 和 sha256 三个文件。校验时以可信渠道取得的 SHA-256 为准。浏览器测试报告与截图位于 build/verification。
+复现正式发行包时，从干净的 `v0.2.0` 标签重新构建 WASM 和 TypeScript。打包与验证时省略 `--candidate` 和 `--out`，使用 `dist/v0.2.0/hrender-web-0.2.0.tgz` 重做独立消费测试。发布页提供同版本的 `.tgz`、`.manifest.json` 和 `.sha256` 文件。校验时以可信渠道取得的 SHA-256 为准。浏览器测试报告与截图位于 `build/verification/`。[SDK 下载与校验文件](https://github.com/MRYangY/hrender/releases/tag/v0.2.0)
 
 真实 PLY 验收使用相同的独立消费者目录。先下载并固定 [kouen2 的原始 PLY](https://wakufactory.sakura.ne.jp/assets/ply/20240324_kouen2.ply)，然后运行以下命令。脚本在加载完整模型前核对它的 SHA-256，验收 Chrome + RTX 3060 上 1920×1080 固定路径的稳态帧率。
 
