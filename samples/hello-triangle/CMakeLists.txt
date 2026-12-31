@@ -6,7 +6,9 @@ configure_file(TriangleShader.hpp.in TriangleShader.hpp @ONLY)
 add_executable(hello-triangle main.cpp)
 target_include_directories(hello-triangle PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(hello-triangle PRIVATE hrender::hrender)
-set_target_properties(hello-triangle PROPERTIES SUFFIX ".html" CXX_EXTENSIONS OFF)
+set_target_properties(hello-triangle PROPERTIES CXX_EXTENSIONS OFF)
+if(EMSCRIPTEN)
+set_target_properties(hello-triangle PROPERTIES SUFFIX ".html")
 target_link_options(hello-triangle PRIVATE
     "SHELL:--shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/shell.html\""
     -sEXPORTED_RUNTIME_METHODS=ccall
@@ -14,3 +16,4 @@ target_link_options(hello-triangle PRIVATE
     -sASSERTIONS=1
 )
 set_property(TARGET hello-triangle APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shell.html")
+endif()

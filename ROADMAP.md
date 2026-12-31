@@ -24,11 +24,15 @@
 - 以完整 `kouen2` 作为 Lab 06 与独立 SDK 消费者的共同验收资产。
 - Chrome 159 / RTX 3060 的 [1080p 验证记录](docs/validation/gaussian-ply.md)。
 
+## v0.3 Vulkan 与 Native Viewer
+
+- Vulkan 1.2 后端支持同一套 Gaussian GPU 流水线、离屏目标与 Windows 交换链。Windows Viewer 可加载本地 PLY 并用鼠标操作相机。
+- RTX 3060 实机已验证基础图形与计算、阶段和像素对照、Engine Diagnostics、SH0–SH3 与真实 `kouen2` 场景。跨后端误差与覆盖边界见 [Vulkan 实机记录](docs/validation/vulkan.md)。
+
 ## 后续里程碑（Planned）
 
 | 版本 | 方向 |
 | --- | --- |
-| v0.3 | Vulkan 后端、Native Viewer、跨后端一致性 |
 | 后续 | Mesh / PBR / IBL、压缩 Gaussian 资产、GPU 优化 |
 | v0.4 | OpenGL / GLES Compute Profile、Android |
 | v0.5 | Mesh 与 Gaussian 混合渲染、动态 Gaussian |

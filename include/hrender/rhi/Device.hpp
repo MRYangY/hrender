@@ -231,7 +231,7 @@ public:
 };
 
 // Browser creation is an asynchronous operation from the host's perspective.
-// Native or unbuilt backends return Unsupported.
+// Unbuilt backends return Unsupported.
 Result<std::unique_ptr<Device>> createDevice(Backend backend);
 
 } // namespace hrender::rhi

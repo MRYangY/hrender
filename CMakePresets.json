@@ -40,23 +40,54 @@
         "HRENDER_BUILD_SAMPLES": "ON",
         "HRENDER_BUILD_TESTS": "OFF"
       }
+    },
+    {
+      "name": "vulkan-debug",
+      "inherits": "native-debug",
+      "cacheVariables": {
+        "HRENDER_ENABLE_VULKAN": "ON"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "native-debug", "configurePreset": "native-debug" },
-    { "name": "native-release", "configurePreset": "native-release" },
-    { "name": "web-release", "configurePreset": "web-release" }
+    {
+      "name": "native-debug",
+      "configurePreset": "native-debug"
+    },
+    {
+      "name": "native-release",
+      "configurePreset": "native-release"
+    },
+    {
+      "name": "web-release",
+      "configurePreset": "web-release"
+    },
+    {
+      "name": "vulkan-debug",
+      "configurePreset": "vulkan-debug"
+    }
   ],
   "testPresets": [
     {
       "name": "native-debug",
       "configurePreset": "native-debug",
-      "output": { "outputOnFailure": true }
+      "output": {
+        "outputOnFailure": true
+      }
     },
     {
       "name": "native-release",
       "configurePreset": "native-release",
-      "output": { "outputOnFailure": true }
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "vulkan-debug",
+      "configurePreset": "vulkan-debug",
+      "output": {
+        "outputOnFailure": true
+      }
     }
   ]
 }

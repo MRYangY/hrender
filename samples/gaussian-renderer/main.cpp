@@ -4,7 +4,7 @@
 #include <hrender/renderer/gaussian/ShaderAbi.hpp>
 #include "../common/ReferenceImage.hpp"
 
-#include <emscripten.h>
+#include "../common/SampleBackend.hpp"
 
 #include <algorithm>
 #include <array>
@@ -24,6 +24,7 @@ namespace {
 std::unique_ptr<Device> visibleDevice;
 std::unique_ptr<Surface> visibleSurface;
 
+#ifdef __EMSCRIPTEN__
 EM_JS(void, publishError, (const char* message), {
     const text = UTF8ToString(message);
     window.hrenderResult = {status: 'error', message: text};
@@ -53,6 +54,16 @@ EM_JS(void, publishResult, (const char* adapter), {
     document.getElementById('status').textContent = 'PASS | ' + window.hrenderCases.length + ' cases | ' + UTF8ToString(adapter) + ' | GPU raster and CPU reference agree';
     console.log('HRender Gaussian Renderer:', JSON.stringify(window.hrenderResult));
 });
+
+#else
+void publishError(const char* message) { std::cerr << message << '\n'; }
+void publishCase(const char* name, int, uint32_t, uint32_t refs, uint32_t, uint32_t, uint32_t, uint32_t pixels,
+                 uint32_t, double rgb, double transmission, uint32_t display) {
+    std::cout << name << " passed, refs=" << refs << " pixels=" << pixels << " errors="
+              << rgb << '/' << transmission << '/' << display << '\n';
+}
+void publishResult(const char* adapter) { std::cout << "PASS on " << adapter << '\n'; }
+#endif
 
 Error validation(std::string message) { return {ErrorCode::Validation, std::move(message)}; }
 
@@ -294,10 +305,10 @@ WorldGaussian gaussianAt(math::Vec3 position, math::Vec3 color, float opacity = 
 }
 
 Result<void> run() {
-    auto deviceResult = createDevice(Backend::WebGPU);
+    auto deviceResult = createDevice(samples::backend);
     if (!deviceResult) return deviceResult.error();
     auto& device = *deviceResult.value();
-    auto surfaceResult = platform::createCanvasSurface(device, {"#canvas", {320, 240}});
+    auto surfaceResult = samples::createSurface(device, {320, 240});
     if (!surfaceResult) return surfaceResult.error();
     auto& surface = *surfaceResult.value();
     auto renderer = GpuGaussianRenderer::create(device);

@@ -1,0 +1,2 @@
+inline constexpr char helloCompute[] = R"wgsl(@HELLO_COMPUTE_WGSL@)wgsl";
+inline constexpr char helloTriangle[] = R"wgsl(@HELLO_TRIANGLE_WGSL@)wgsl";

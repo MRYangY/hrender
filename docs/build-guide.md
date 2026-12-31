@@ -98,11 +98,38 @@ GPU Gaussian Renderer 覆盖完整 GPU 排序、Tile Range、线性 RGBA32Float 
 | 配置项 | 当前实现 |
 |---|---|
 | `HRENDER_ENABLE_WEBGPU` | 启用浏览器 WebGPU 后端，要求固定 SDK |
+| `HRENDER_ENABLE_VULKAN` | 启用 Vulkan 1.2 后端，`vulkan-debug` 预设默认开启 |
 | `HRENDER_BUILD_WEB_SDK` | 构建 Web SDK 的 WASM 模块，`web-release` 预设默认开启 |
 | `HRENDER_BUILD_SAMPLES` | Native 构建 Gaussian Reference，WebGPU 构建 Hello Triangle、Hello Compute、Gaussian ABI Probe、GPU Preprocess、GPU Gaussian Renderer 与 Engine Diagnostics |
 | `HRENDER_BUILD_TESTS` | Native Core / RHI 单元测试 |
 
-Vulkan、OpenGL / GLES 和完整 Compute Profile 处于 Planned 状态。Native 构建提供完整 CPU Gaussian Reference，未实现的后端返回 `Unsupported`。浏览器 WebGPU 提供完整 GPU Gaussian 渲染、Engine 与 Diagnostics，Web SDK 通过 GitHub Releases 分发。
+Native 构建提供 CPU Gaussian Reference 和可选的 Vulkan 1.2 后端。OpenGL / GLES 和完整 Compute Profile 处于 Planned 状态。浏览器 WebGPU 提供完整 GPU Gaussian 渲染、Engine 与 Diagnostics，Web SDK 通过 GitHub Releases 分发。
+
+## Native Vulkan
+
+配置前安装 Vulkan SDK，将 `naga-cli 27.0.0` 和 SDK 的 `spirv-val` 加入 PATH，并准备 Python 3。Naga CLI 使用 MIT 或 Apache-2.0 许可证，SPIRV-Tools 使用 Apache-2.0。构建将仓库内的 WGSL 编译并校验为 SPIR-V。
+
+```powershell
+cmake --preset vulkan-debug
+cmake --build --preset vulkan-debug
+ctest --preset vulkan-debug
+
+$env:VK_INSTANCE_LAYERS = 'VK_LAYER_KHRONOS_validation'
+& build/vulkan-debug/samples/hello-triangle/hello-triangle.exe
+& build/vulkan-debug/samples/hello-compute/hello-compute.exe
+& build/vulkan-debug/vulkan-gaussian-renderer.exe
+& build/vulkan-debug/vulkan-engine-diagnostics.exe
+& build/vulkan-debug/vulkan-viewer.exe --smoke
+```
+
+上面的 CTest 运行 Native 契约测试。GPU 示例需要可用的 Vulkan 硬件，`VK_INSTANCE_LAYERS` 需要已安装 Khronos 验证层。Viewer 可通过命令行传入 PLY 路径，或者用内置场景启动。左键拖动旋转，右键或中键拖动平移，滚轮缩放。
+
+```powershell
+& build/vulkan-debug/vulkan-viewer.exe 'path/to/scene.ply'
+& build/vulkan-debug/vulkan-viewer.exe --offscreen 'path/to/20240324_kouen2.ply'
+```
+
+离屏模式在 1080p 运行固定相机路径并输出 GPU 统计与帧率。[Vulkan 实机记录](validation/vulkan.md)
 
 ## Web SDK 与独立消费验证
 

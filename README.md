@@ -10,6 +10,8 @@ The C++20 Core library, RHI and browser WebGPU backend support the full GPU Gaus
 
 ## Build and test
 
+Vulkan 1.2 supports native offscreen rendering and Windows swapchain presentation. The Windows Viewer opens local Gaussian PLY files and provides mouse orbit, pan, and zoom. [Vulkan build and validation](docs/build-guide.md#native-vulkan)
+
 Requirements: CMake 3.21+, Ninja, and a C++20 compiler.
 
 ```sh

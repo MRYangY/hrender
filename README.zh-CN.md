@@ -10,6 +10,8 @@
 
 ## 构建与测试
 
+Vulkan 1.2 提供原生离屏渲染和 Windows 交换链呈现。Windows Viewer 支持从本地打开 Gaussian PLY，并用鼠标旋转、平移和缩放。[Vulkan 构建与复测](docs/build-guide.md#native-vulkan)
+
 需要 CMake 3.21 或更高版本、Ninja 和支持 C++20 的编译器。
 
 ```sh

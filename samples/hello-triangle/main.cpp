@@ -2,7 +2,7 @@
 #include <hrender/rhi/Device.hpp>
 #include "TriangleShader.hpp"
 
-#include <emscripten.h>
+#include "../common/SampleBackend.hpp"
 
 #include <array>
 #include <cmath>
@@ -22,6 +22,7 @@ struct Application {
 
 Application app;
 
+#ifdef __EMSCRIPTEN__
 EM_JS(void, publishError, (const char* message), {
     const text = UTF8ToString(message);
     window.hrenderResult = { status: 'error', message: text };
@@ -41,16 +42,23 @@ EM_JS(void, publishReport, (int width, int height, int trianglePixels, int cente
     console.log('HRender GPU readback:', JSON.stringify(window.hrenderResult));
 });
 
+#else
+void publishError(const char* message) { std::cerr << message << '\n'; }
+void publishReport(int width, int height, int trianglePixels, int, int, int, int, int, int, const char* adapter) {
+    std::cout << width << 'x' << height << ", " << trianglePixels << " pixels passed on " << adapter << '\n';
+}
+#endif
+
 int failure(const Error& error) {
     publishError(error.message.c_str());
     return 1;
 }
 
 Result<void> initialize() {
-    auto device = createDevice(Backend::WebGPU);
+    auto device = createDevice(samples::backend);
     if (!device) return device.error();
     app.device = std::move(device).value();
-    auto surface = platform::createCanvasSurface(*app.device, {"#canvas", {640, 360}});
+    auto surface = samples::createSurface(*app.device, {640, 360});
     if (!surface) return surface.error();
     app.surface = std::move(surface).value();
 
@@ -173,17 +181,20 @@ Result<void> render() {
 
 } // namespace
 
-extern "C" EMSCRIPTEN_KEEPALIVE int hrender_resize(int width, int height) {
+extern "C" HRENDER_SAMPLE_EXPORT int hrender_resize(int width, int height) {
     if (!app.surface || width < 32 || height < 32) return failure({ErrorCode::InvalidArgument, "Invalid resize or uninitialized sample"});
     if (auto status = app.surface->resize({static_cast<uint32_t>(width), static_cast<uint32_t>(height)}); !status) return failure(status.error());
     if (auto status = render(); !status) return failure(status.error());
     return 0;
 }
 
-extern "C" EMSCRIPTEN_KEEPALIVE void hrender_dispose() { app = {}; }
+extern "C" HRENDER_SAMPLE_EXPORT void hrender_dispose() { app = {}; }
 
 int main() {
     if (auto status = initialize(); !status) return failure(status.error());
     if (auto status = render(); !status) return failure(status.error());
+#ifndef __EMSCRIPTEN__
+    return hrender_resize(384, 256);
+#endif
     return 0;
 }

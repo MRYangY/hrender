@@ -27,6 +27,7 @@ int main() {
     static_assert(!hasUsage(textureUsage, TextureUsage::CopyDestination));
     static_assert(texelBytes(TextureFormat::RGBA32Float) == 16 && texelBytes(TextureFormat::BGRA8Unorm) == 4);
     for (const auto backend : {Backend::WebGPU, Backend::Vulkan, Backend::OpenGL, Backend::OpenGLES}) {
+        if (backend == Backend::Vulkan && HRENDER_TEST_VULKAN) continue;
         auto device = createDevice(backend);
         if (device || device.error().code != ErrorCode::Unsupported) {
             std::cerr << "Unbuilt backend did not report Unsupported\n";

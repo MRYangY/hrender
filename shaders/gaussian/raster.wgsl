@@ -73,13 +73,21 @@ fn csMain(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups: 
     }
 }
 
-var<workgroup> batch: array<GpuProjectedGaussian, 64>;
+// Workgroup data uses its own type, independent of the storage-buffer ABI.
+struct CachedGaussian {
+    centerDepthOpacity: vec4f,
+    conic: vec4f,
+    color: vec4f,
+    bounds: vec4u,
+    visible: u32,
+}
+var<workgroup> batch: array<CachedGaussian, 64>;
 var<workgroup> tileRange: vec2u;
 var<workgroup> unfinished: atomic<u32>;
 var<workgroup> tileDone: bool;
 
-fn blend(pixel: vec2u, gaussian: GpuProjectedGaussian, accumulated: vec4f) -> vec4f {
-    if (gaussian.metadata.x == 0u || any(pixel < gaussian.bounds.xy) || any(pixel >= gaussian.bounds.zw)) {
+fn blend(pixel: vec2u, gaussian: CachedGaussian, accumulated: vec4f) -> vec4f {
+    if (gaussian.visible == 0u || any(pixel < gaussian.bounds.xy) || any(pixel >= gaussian.bounds.zw)) {
         return accumulated;
     }
     let delta = vec2f(pixel) + 0.5 - gaussian.centerDepthOpacity.xy;
@@ -133,7 +141,7 @@ fn tiledMain(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) group
                 data.metadata.y != key.y || data.metadata.z != key.z) {
                 atomicOr(&status.flags, TILE_RASTER_INVALID);
             }
-            batch[lane] = data;
+            batch[lane] = CachedGaussian(data.centerDepthOpacity, data.conic, data.color, data.bounds, data.metadata.x);
         }
         workgroupBarrier();
         for (var i = 0u; i < size && (active0 || active1); i += 1u) {

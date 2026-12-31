@@ -1,7 +1,7 @@
 #include <hrender/rhi/Device.hpp>
 #include "ComputeShader.hpp"
 
-#include <emscripten.h>
+#include "../common/SampleBackend.hpp"
 
 #include <algorithm>
 #include <array>
@@ -28,6 +28,7 @@ constexpr std::array cases{
 std::unique_ptr<Device> device;
 std::unique_ptr<ComputePipeline> pipeline;
 
+#ifdef __EMSCRIPTEN__
 EM_JS(void, resetReport, (), {
     window.hrenderResult = {status: 'pending'};
     window.hrenderComputeCases = [];
@@ -67,6 +68,18 @@ EM_JS(void, finishReport, (const char* adapter, double maxStorageBufferSize, uin
     console.log('HRender GPU compute:', JSON.stringify(window.hrenderResult));
 });
 
+#else
+void resetReport() {}
+void publishError(const char* message) { std::cerr << message << '\n'; }
+void publishCase(uint32_t count, uint32_t, uint32_t, uint32_t, uint32_t compared,
+                 uint32_t, uint32_t, uint32_t, uint32_t) {
+    std::cout << count << " elements, " << compared << " comparisons passed\n";
+}
+void finishReport(const char* adapter, double, uint32_t, uint32_t, uint32_t, uint32_t) {
+    std::cout << "PASS on " << adapter << '\n';
+}
+#endif
+
 Error validation(std::string message) { return {ErrorCode::Validation, std::move(message)}; }
 
 template<class T>
@@ -84,7 +97,7 @@ uint32_t inputValue(uint32_t index) {
 uint32_t reference(uint32_t input) { return input * 3u + 7u; }
 
 Result<void> initialize() {
-    auto result = createDevice(Backend::WebGPU);
+    auto result = createDevice(samples::backend);
     if (!result) return result.error();
     device = std::move(result).value();
     const auto& limits = device->capabilities();
@@ -235,7 +248,7 @@ Result<void> runCase(TestCase test) {
 
 } // namespace
 
-extern "C" EMSCRIPTEN_KEEPALIVE int hrender_compute_run() {
+extern "C" HRENDER_SAMPLE_EXPORT int hrender_compute_run() {
     resetReport();
     if (!device || !pipeline) {
         publishError("Hello Compute has not been initialized");

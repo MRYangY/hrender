@@ -1,12 +1,15 @@
 #include <hrender/Engine.hpp>
 #include <hrender/assets/GaussianFixture.hpp>
+#include <hrender/assets/GaussianPly.hpp>
 #include <hrender/core/Timing.hpp>
 #include <hrender/platform/Browser.hpp>
 
-#include <emscripten.h>
+#include "../common/SampleBackend.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <limits>
 #include <string>
 
 using namespace hrender;
@@ -16,6 +19,7 @@ namespace {
 
 std::unique_ptr<Engine> visibleEngine;
 std::vector<Error> notifications;
+#ifdef __EMSCRIPTEN__
 uint64_t lossRequest = 0;
 size_t lossNotificationStart = 0;
 
@@ -59,6 +63,17 @@ EM_JS(void, publishLoss, (int callbacks), {
     window.hrenderDeviceLoss = {status:'pass', callbacks, cancelledCapture:true, rejectedRender:true, disposed:true};
 });
 
+#else
+void mark(const char*) {}
+void publishError(const char* message) { std::cerr << message << '\n'; }
+void publishCase(const char* name, uint32_t frame, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t,
+                 int, int, int, uint32_t, double, double, double, double, double, double, double, double, double,
+                 double, int records, int, int) {
+    std::cout << name << " passed, frame=" << frame << " records=" << records << '\n';
+}
+void publishResult(const char* adapter) { std::cout << "PASS on " << adapter << '\n'; }
+#endif
+
 Error validation(std::string message) { return {ErrorCode::Validation, std::move(message)}; }
 template<class T> bool rejected(const Result<T>& result, ErrorCode code) { return !result && result.error().code == code; }
 
@@ -76,9 +91,9 @@ void report(const char* name, const FrameStatistics* frame = nullptr, const Debu
 }
 
 Result<std::unique_ptr<Engine>> createEngine(const SceneSnapshot& scene, const Camera& camera, ReferenceSettings settings) {
-    auto device = rhi::createDevice(rhi::Backend::WebGPU);
+    auto device = rhi::createDevice(samples::backend);
     if (!device) return device.error();
-    auto surface = platform::createCanvasSurface(*device.value(), {"#canvas", settings.extent});
+    auto surface = samples::createSurface(*device.value(), settings.extent);
     if (!surface) return surface.error();
     EngineOptions options;
     options.settings = settings;
@@ -107,7 +122,7 @@ Result<FrameStatistics> waitFrame(Engine& engine, uint64_t id) {
                 return validation("Invalid frame timing semantics");
             return *stats;
         }
-        emscripten_sleep(5);
+        samples::sleep(5);
     }
     return validation("Frame completion timed out");
 }
@@ -119,7 +134,7 @@ Result<DebugCaptureResult> waitCapture(Engine& engine, uint64_t id) {
         auto result = engine.takeDebugCapture(id);
         if (!result) return result.error();
         if (result.value()) return std::move(*result.value());
-        emscripten_sleep(5);
+        samples::sleep(5);
     }
     return validation("Capture completion timed out");
 }
@@ -236,7 +251,14 @@ Result<void> run() {
     if (!normal1) return normal1.error();
     auto normal2 = app.renderFrame();
     if (!normal2) return normal2.error();
+#ifdef __EMSCRIPTEN__
     if (app.framesInFlight() != 2 || !rejected(app.renderFrame(), ErrorCode::Busy)) return validation("Frame backpressure failed");
+#else
+    // Native polling can observe completion before the next frame is encoded.
+    auto next = app.renderFrame();
+    if ((!next && next.error().code != ErrorCode::Busy) || app.framesInFlight() > 2)
+        return validation("Frame backpressure failed");
+#endif
     auto normalStats1 = waitFrame(app, normal1.value());
     if (!normalStats1) return normalStats1.error();
     auto normalStats2 = waitFrame(app, normal2.value());
@@ -445,8 +467,65 @@ Result<void> run() {
     return {};
 }
 
+#ifndef __EMSCRIPTEN__
+Result<void> checkPlyColors() {
+    const std::array names{"x", "y", "z", "scale_0", "scale_1", "scale_2", "rot_0", "rot_1",
+        "rot_2", "rot_3", "opacity", "f_dc_0", "f_dc_1", "f_dc_2"};
+    ReferenceSettings settings;
+    settings.extent = {64, 64};
+    settings.maxReferences = 256;
+    Camera camera;
+    camera.verticalFovRadians = 1.0f;
+    for (uint32_t degree = 0; degree <= 3; ++degree) {
+        const uint32_t stride = 3 * (degree + 1) * (degree + 1);
+        std::string header = "ply\nformat binary_little_endian 1.0\nelement vertex 1\n";
+        for (auto name : names) header += std::string("property float ") + name + '\n';
+        std::vector<float> vertex{0, 0, -3, -2, -2, -2, 1, 0, 0, 0,
+            std::numeric_limits<float>::infinity(), 0, 0, 0};
+        for (uint32_t i = 0; i < stride - 3; ++i) {
+            header += "property float f_rest_" + std::to_string(i) + '\n';
+            vertex.push_back(i == 2 ? 1.0f : 0.0f);
+        }
+        header += "end_header\n";
+        const auto prefix = std::as_bytes(std::span(header));
+        std::vector<std::byte> bytes(prefix.begin(), prefix.end());
+        const auto payload = std::as_bytes(std::span(vertex));
+        bytes.insert(bytes.end(), payload.begin(), payload.end());
+        auto ply = assets::loadGaussianPly(bytes);
+        if (!ply) return ply.error();
+        if (ply.value().scene.shStride != stride || ply.value().scene.gaussians.size() != 1)
+            return validation("Unexpected PLY layout");
+        auto engine = createEngine(ply.value().scene, camera, settings);
+        if (!engine) return engine.error();
+        for (float x : {-0.5f, 0.5f}) {
+            camera.position.x = x;
+            if (auto changed = engine.value()->setCamera(camera); !changed) return changed.error();
+            auto id = engine.value()->requestDebugCapture({DebugPass::Projection,
+                {DebugField::Red, DebugField::Depth, DebugField::Visible}, 1});
+            if (!id) return id.error();
+            if (auto frame = engine.value()->renderFrame(); !frame) return frame.error();
+            auto capture = waitCapture(*engine.value(), id.value());
+            if (!capture) return capture.error();
+            if (capture.value().error) return *capture.value().error;
+            const auto& fields = capture.value().fields;
+            const float srgb = degree == 0 ? 0.5f : 0.5f + 0.4886025119f * x / std::hypot(x, 3.0f);
+            const float expected = std::pow((srgb + 0.055f) / 1.055f, 2.4f);
+            if (fields.size() != 3 || capture.value().recordCount != 1 ||
+                std::abs(std::get<std::vector<float>>(fields[0].values)[0] - expected) >= 0.0001f ||
+                std::abs(std::get<std::vector<float>>(fields[1].values)[0] - 3.0f) >= 0.0001f ||
+                std::get<std::vector<uint32_t>>(fields[2].values)[0] != 1u)
+                return validation("Vulkan PLY color or depth differs from the WebGPU analytic fixture");
+        }
+        if (auto result = engine.value()->dispose(); !result) return result.error();
+        std::cout << "PLY SH" << degree << " passed\n";
+    }
+    return {};
+}
+#endif
+
 } // namespace
 
+#ifdef __EMSCRIPTEN__
 extern "C" EMSCRIPTEN_KEEPALIVE int hrender_queue_loss_capture() {
     if (!visibleEngine) return 1;
     auto id = visibleEngine->requestFrameStatistics();
@@ -469,7 +548,11 @@ extern "C" EMSCRIPTEN_KEEPALIVE int hrender_verify_device_loss() {
     return 0;
 }
 
+#endif
 int main() {
     if (auto result = run(); !result) { publishError(result.error().message.c_str()); return 1; }
+#ifndef __EMSCRIPTEN__
+    if (auto result = checkPlyColors(); !result) { publishError(result.error().message.c_str()); return 1; }
+#endif
     return 0;
 }

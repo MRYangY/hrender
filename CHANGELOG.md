@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add the Vulkan 1.2 RHI backend, offscreen rendering, and a Windows swapchain surface.
+- Add a native Vulkan Viewer for local PLY files with orbit, pan, and zoom controls.
+- Reuse GPU samples for Vulkan and verify Gaussian stages, Engine diagnostics, SH0–SH3, and window presentation on hardware.
+
 ## v0.2.0
 
 - Add Graphdeco and Scaniverse PLY loading through the C++ asset layer and the Web SDK's `Engine.loadGaussianPly` URL and file API.

@@ -40,3 +40,8 @@ Sampler、Uniform Buffer、多组或动态 offset 的资源绑定、Indirect Dis
 `Device::createTexture(TextureDesc)` 提供独立 2D Texture、明确 extent、format 与 usage。当前实现的 Storage Texture format 为 RGBA32Float，ComputePipeline 可声明 group 0 write-only storage 和 unfiltered sampled（`textureLoad`）Texture binding；`createResourceSet` 同时接受 BufferBinding 与 TextureBinding，校验类型、格式、usage、设备归属以及 writable alias。Surface texture 在 acquire 与提交/present 之间有效，独立 Texture 由 RAII 管理。
 
 `copyTextureToBuffer()` 根据 format 校验每 texel 字节数（RGBA32Float 16；RGBA8Unorm/BGRA8Unorm 4），两种 copy 方向均要求合法容量及 256-byte row alignment。`copyBufferToTexture()` 接受 CopySource Buffer 与 CopyDestination Texture；WebGPU Canvas 配置 RenderAttachment、CopySource 和 CopyDestination。Gaussian Renderer 使用 GPU compute 输出线性 RGBA32Float、独立 GPU sRGB 转换及 CopyBufferToTexture 完成 Canvas 呈现，正常录制无需 CPU readback。
+## Vulkan 原生 Surface
+
+`createVulkanOffscreenSurface` 使用普通 Vulkan 纹理作为离屏目标。`createVulkanWindow` 接收调用方拥有的 Windows `HWND`，返回与窗口匹配的 Device 和 Surface，窗口应晚于 Surface 销毁。窗口后端使用同一队列提交共享渲染器的输出，并将颜色图像复制到交换链；呈现完成信号按交换链图像跟踪。窗口暂时无法获取图像时返回 `Busy`。
+
+Vulkan 使用构建时嵌入的 SPIR-V。其 WGSL 输入匹配仓库内已编译的计算和图形 shader，其他源码返回 `Unsupported`。设备、呈现、调试捕获和颜色误差的验证范围见 [Vulkan 实机记录](validation/vulkan.md)。
